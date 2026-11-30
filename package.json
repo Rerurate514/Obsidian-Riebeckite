@@ -8,7 +8,8 @@
     "build": "riebeckite build",
     "check": "riebeckite check",
     "doctor": "riebeckite doctor",
-    "inspect": "riebeckite inspect"
+    "inspect": "riebeckite inspect",
+    "content:lint": "riebeckite check"
   },
   "dependencies": {
     "@riebeckite/core": "^0.3.2",
@@ -58,7 +59,9 @@
   "devDependencies": {
     "@hono/node-server": "^2.1.3",
     "@hono/vite-build": "^1.11.1",
+    "@riebeckite/ai": "^0.3.2",
     "@riebeckite/cli": "^0.3.2",
+    "@riebeckite/mcp": "^0.3.2",
     "@types/node": "^24.5.2",
     "typescript": "^5.0.0",
     "vite": "^8.3.5"
