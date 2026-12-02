@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "a7fa2951-6add-49df-ac23-66e4abbd2edc",
-    "publishedAt": "2026-11-30T05:04:57.966Z",
-    "publicationFingerprint": "2a0feeae32f1f90d3534d13273c7a34f91b198a3e05e48d6ae28438b9b8f627c",
+    "runId": "edd16215-27a9-4675-9560-f5e894ea5c2e",
+    "publishedAt": "2026-12-02T02:19:37.210Z",
+    "publicationFingerprint": "8dfd8ab7611d97bef7d625517edcae2b632004cec95023842876e6910c1a5a82",
     "entries": [
       {
         "slug": "articles/2bitマルチプレクサ",
@@ -100,6 +100,14 @@
         "visibility": "public",
         "fingerprint": "ccb88d61845724e68cd971530f33643b044c8fd6e0344f0226f4c4873324e4cb",
         "contentFingerprint": "f26fb3067dde60b8ec44da0ca734d7422eff2422ee4df3e901171b1ccecbb4de"
+      },
+      {
+        "slug": "articles/Obsidian-Quartzはつかいやすい、改造し始めるまでは",
+        "permalink": "/Yc3FMHpezj8g",
+        "title": "Obsidian-Quartzはつかいやすい、改造し始めるまでは",
+        "visibility": "public",
+        "fingerprint": "0e7bf096dfb7bdccf48fe01c6e91e18b44900cfcd18c711fda309b350a5cee52",
+        "contentFingerprint": "de8d7f74d28b67b4d8dadc9b314f3deb9e5cd4dc871c510ec142df75be46773a"
       },
       {
         "slug": "articles/Pythonの辞書型について",
@@ -4714,7 +4722,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "61d865ebc62c15a076c5453ab341b18d93755e04ac1f88504ea75afea50550bd",
+    "artifactFingerprint": "87024895b53478af061458030c6ac526b07a1668795149be0c0904fc39eb5255",
     "provider": "cloudflare-workers"
   }
 }
