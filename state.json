@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "5d99bf72-588b-4cc1-8ad7-231c47f0eb86",
-    "publishedAt": "2026-12-03T14:54:01.112Z",
-    "publicationFingerprint": "8dfd8ab7611d97bef7d625517edcae2b632004cec95023842876e6910c1a5a82",
+    "runId": "33b64558-2b98-4e31-9678-bee5c5e22093",
+    "publishedAt": "2026-12-03T15:02:02.835Z",
+    "publicationFingerprint": "cafeb648d073edb3418a6b663f31b2c28a8945ce822b8782d274f0de9c310134",
     "entries": [
       {
         "slug": "articles/2bitマルチプレクサ",
@@ -212,6 +212,14 @@
         "visibility": "public",
         "fingerprint": "bf5a97d8b5db9e819200484303a3faa3b1558003a6b523f6d89f34b319159bd5",
         "contentFingerprint": "1d220e94c5ad1ebb6a9204f509e862deffdddf224e93261059f2ed6c323474d8"
+      },
+      {
+        "slug": "articles/自分自身のskillsを作る",
+        "permalink": "/Eg1FcoCe6Poj",
+        "title": "自分自身のskillsを作る",
+        "visibility": "public",
+        "fingerprint": "15109e8229665e665430c806f2fd09df28c7e17c73e28888cd4f65534d0f2936",
+        "contentFingerprint": "91c23a83cd65bdbd2fcceb8425c6ff5e6c41a4761f2c045f701aa77cbd5f0d6d"
       },
       {
         "slug": "articles/見通しのいいコードを書くために",
@@ -4722,7 +4730,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "87024895b53478af061458030c6ac526b07a1668795149be0c0904fc39eb5255",
+    "artifactFingerprint": "4a0a2ada313c2ecaa033c68a09f0c582268c2b3874704733611bddbd4ff8226f",
     "provider": "cloudflare-workers"
   }
 }
