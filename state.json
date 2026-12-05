@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "6b654cd9-89b8-4971-869b-e6e6f204a731",
-    "publishedAt": "2026-12-05T17:16:16.854Z",
-    "publicationFingerprint": "5ff0ee0d2e76fc5271edb6ff4127aa3e7a4ab623d2e75fecfcb69c81a04e06bf",
+    "runId": "765d745d-4ef7-45a3-ae4e-c7ce1c130adc",
+    "publishedAt": "2026-12-05T17:21:17.397Z",
+    "publicationFingerprint": "11f001c6ea290eba5fcd287b27b02dbc6f2e7b423202ecc4a9eb03f62408a6ad",
     "entries": [
       {
         "slug": "articles/CommonLinkをWIkiLinkに修正する",
@@ -106,8 +106,8 @@
         "permalink": "/yZnS-JPvm3jR",
         "title": "OpenCodeを使いこなしたいので、便利そうなスラッシュコマンドを片っ端から試してみる",
         "visibility": "public",
-        "fingerprint": "462ced0e321584ac25a850fb5d439693339acc0b842ada6280da829593e97792",
-        "contentFingerprint": "e184993a6258c281d490915f5a7d1e4cf4af6d35bf5574912ed2cc38aa83b728"
+        "fingerprint": "8580d5f37dc72ccc0d4b789b5d629f9e510300c7ac02dbebed70182095336f39",
+        "contentFingerprint": "6cad0c53bbb92ec6c13e558792fac10258896f8528fa601d36c38ac26bf79334"
       },
       {
         "slug": "articles/Pythonの辞書型について",
@@ -4738,7 +4738,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "6326d9d6e587d44048c507f1acd2b8da0aa477c7c8d0571e0e07f1f28aa4b134",
+    "artifactFingerprint": "5eb3bb98a4ecbe4659180b5ccc80cf73b381733db87f43c0ca03c829aba08d53",
     "provider": "cloudflare-workers"
   }
 }
