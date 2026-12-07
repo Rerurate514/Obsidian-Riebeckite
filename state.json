@@ -1,17 +1,17 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "b21980ff-4bbe-45e4-8baf-330dce8d6f69",
-    "publishedAt": "2026-12-07T17:56:23.069Z",
-    "publicationFingerprint": "9bc859935e53fc5599736a77b6d41af2b9a16df3502513dc2cc42e975ab082b9",
+    "runId": "05ae1c0f-b2e4-4511-be49-ad1ff784720d",
+    "publishedAt": "2026-12-07T18:02:52.454Z",
+    "publicationFingerprint": "c6fed3c1f73a12453a267e8d312eb3745bfeb5554adfe43470b1fa200f36f348",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
         "permalink": "/u0gte3ir0fsq",
         "title": "2026年末、最近の自分の開発環境について",
         "visibility": "public",
-        "fingerprint": "0cef382bc846184fe4a36c4c434bd24f6def24d881ccdfe2b645f0a7b88b8da6",
-        "contentFingerprint": "776eb51bd6454283e0a0211de60ee8db1d8e7744a03802b3322c9e1446e74d57"
+        "fingerprint": "88376db61caf6c5f34a78c60f7ddcddfdc4e8a128358a9c09e4f38d6b714b3a4",
+        "contentFingerprint": "907fb1073f43d606b28eb18039dfa9d78066d43d375a2a179f6fed221066c8e9"
       },
       {
         "slug": "articles/CommonLinkをWIkiLinkに修正する",
@@ -4746,7 +4746,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "b6f935dcc99a32735c1d88aacdcedb85902a5ae75ec9c03e1a24bf2e3a14eab8",
+    "artifactFingerprint": "8f60c914044ee7741660f449c6bab109997b0dda066c3a8445e4940dd8c1aea5",
     "provider": "cloudflare-workers"
   }
 }
