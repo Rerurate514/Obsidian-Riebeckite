@@ -1,17 +1,17 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "05ae1c0f-b2e4-4511-be49-ad1ff784720d",
-    "publishedAt": "2026-12-07T18:02:52.454Z",
-    "publicationFingerprint": "c6fed3c1f73a12453a267e8d312eb3745bfeb5554adfe43470b1fa200f36f348",
+    "runId": "9691f65e-94de-4b11-ab19-737cec412bea",
+    "publishedAt": "2026-12-07T18:19:28.926Z",
+    "publicationFingerprint": "d69d87f239f99839f04c778d83b06092e87081ee863afc18fefaff57a9328eb9",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
         "permalink": "/u0gte3ir0fsq",
         "title": "2026年末、最近の自分の開発環境について",
         "visibility": "public",
-        "fingerprint": "88376db61caf6c5f34a78c60f7ddcddfdc4e8a128358a9c09e4f38d6b714b3a4",
-        "contentFingerprint": "907fb1073f43d606b28eb18039dfa9d78066d43d375a2a179f6fed221066c8e9"
+        "fingerprint": "60312839df8b94ad081ce3c36ce126fb944987e54d4d622def189e56d1eb3bef",
+        "contentFingerprint": "9a39e637f810bc7044be3a49368ac08bbfea0797bf29cf40c1902c7679e7dd67"
       },
       {
         "slug": "articles/CommonLinkをWIkiLinkに修正する",
@@ -4746,7 +4746,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "8f60c914044ee7741660f449c6bab109997b0dda066c3a8445e4940dd8c1aea5",
+    "artifactFingerprint": "8e63a0f0049b753f1363f37d86147f03c71309e67a2a5d57b05e693a4303dc61",
     "provider": "cloudflare-workers"
   }
 }
