@@ -1,10 +1,18 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "8e6a693d-fb71-43b9-a17e-ec79137d1e1e",
-    "publishedAt": "2026-12-07T16:58:43.683Z",
-    "publicationFingerprint": "7350d6f332c1e972fe0492f6c5db529387e3f8ca67d4bb52738aff2fdd2d6fb4",
+    "runId": "2da80fcc-9ea0-41c2-a291-2d3e6afed796",
+    "publishedAt": "2026-12-07T17:25:14.097Z",
+    "publicationFingerprint": "6700a92c0df10e3ae443245495a1cd44dcf34c80cbd12f3fe23d5e580ae187af",
     "entries": [
+      {
+        "slug": "articles/2026年末、最近の自分の開発環境について",
+        "permalink": "/u0gte3ir0fsq",
+        "title": "2026年末、最近の自分の開発環境について",
+        "visibility": "public",
+        "fingerprint": "ea8d0ab4419573144d031945b9575097b91ac3eb1e3c19496fad324fd942f33f",
+        "contentFingerprint": "79ace696b09f6db4beb96e35932c16bcf44dce9eb17b80e442a06260202ba85c"
+      },
       {
         "slug": "articles/CommonLinkをWIkiLinkに修正する",
         "permalink": "/UR8mJGWF3Uki",
@@ -4738,7 +4746,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "75ed94c148295fa7ff0cd9af8baf168c42f667bf1b866d51ec523a79a6188fc2",
+    "artifactFingerprint": "4d308321b10e595a24db64f092bc2c8c2bf15d6b6b278ed0fc6ec2caf135933e",
     "provider": "cloudflare-workers"
   }
 }
