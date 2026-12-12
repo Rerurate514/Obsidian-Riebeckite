@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "5eb049c5-a28a-492f-abd9-1bc087192487",
-    "publishedAt": "2026-12-12T19:51:49.194Z",
-    "publicationFingerprint": "7fae5104f664e971d29f5ae02ff24525cffb92e9b594ce0bb13ca0a9f80ff5d8",
+    "runId": "61e4af25-9f26-4223-a6b8-4476b678e5b0",
+    "publishedAt": "2026-12-12T19:58:32.792Z",
+    "publicationFingerprint": "5b81d35aef9a3b67d4a058dd81a2fa10164d1a75b23a648fede90b491b7db3fb",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
@@ -194,8 +194,8 @@
         "permalink": "/epjruFFvHrNO",
         "title": "マークダウンをHTMLに変換したいとき、その応用",
         "visibility": "public",
-        "fingerprint": "be4b381c9d9b1546ad8a95eacca547f8a3e786e5d65a31f41bc0e8f30a4cef33",
-        "contentFingerprint": "68ea7477d7571b3b180f6fbdfe1b32f0daf4db34733e5fcbbd068e0d81b802f7"
+        "fingerprint": "391c3622326d80dc1b51c68ed5cf1c44b05e2293e1524a40fdd765694f73fb23",
+        "contentFingerprint": "74107211ee2e53588385ba6f10e02222414b85e6ffb2e37142d1f947a2e3eac3"
       },
       {
         "slug": "articles/名づけについての覚書",
@@ -4260,14 +4260,6 @@
         "visibility": "public",
         "fingerprint": "6223c70162db162a53b1cc96b6940640c6d6517813fc05e27918b14abd28c375",
         "contentFingerprint": "e868a47251ee463c2ed0617ad532d2cbcddf13e83ae08d6abc516ad59f457894"
-      },
-      {
-        "slug": "yomiyasu-article.tmp",
-        "permalink": "/2-8MmCyFhi6P",
-        "title": "マークダウンをHTMLに変換したいとき、その応用",
-        "visibility": "public",
-        "fingerprint": "f0e6a1ab9b54e3ee930132a3dfc7826a70219a815affadc5679e348413d5d9a6",
-        "contentFingerprint": "cb1a1548ec0679ddacdc787f76740cb8431744a791d606fa1a4b7e602563c93b"
       }
     ],
     "redirects": [
@@ -4772,7 +4764,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "cd47386108e0452609dd94550b7c3a6b27080ae94cba42e690110f0f66cbcec5",
+    "artifactFingerprint": "50a60c48e93b094ee5fb7136d5819f877bade52d7dd822d57441f225fea44c32",
     "provider": "cloudflare-workers"
   }
 }
