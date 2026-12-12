@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "da7cd442-36d7-4d03-99d8-5724499017d1",
-    "publishedAt": "2026-12-12T20:18:11.747Z",
-    "publicationFingerprint": "d5bf52a2b6b9381343c24133af8e28d5bde031543c25f53ee91edc82beb1d982",
+    "runId": "da181b66-61e7-4988-b582-6f34f3a17cbf",
+    "publishedAt": "2026-12-12T20:24:12.768Z",
+    "publicationFingerprint": "2b8e739faeb1a73c9046fa8c21a22706420336fcfdfbcb7a70853eda05dfeec1",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
@@ -194,8 +194,8 @@
         "permalink": "/epjruFFvHrNO",
         "title": "マークダウンをHTMLに変換したいとき、その応用",
         "visibility": "public",
-        "fingerprint": "76b917f6fbe8c4a97fb55633d4f24ad33974f1d6b950cb6dc4d82ac4396742cb",
-        "contentFingerprint": "9cc0df1c09ffe6dbbd6048833d16843c9233f751242a65a5a29f79aa931b14ce"
+        "fingerprint": "26116c13f05a329c6d7872c89844e9b6e077d30b4a37039f64b5efd636052900",
+        "contentFingerprint": "69b67e3509fea705df8b268a4860ec79aeced4a545bd3eea74c23fec1aeab180"
       },
       {
         "slug": "articles/名づけについての覚書",
@@ -4759,7 +4759,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "8a2fbd51f12c52b9d770156073be13f262db19f9755667109072055439ad7236",
+    "artifactFingerprint": "dde2eb2f93cd5b62324c807b49b77b69b05e1f69e2872bfc083926630b2117c1",
     "provider": "cloudflare-workers"
   }
 }
