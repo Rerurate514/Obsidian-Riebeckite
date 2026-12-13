@@ -55,6 +55,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit --no-fund
 
+      - name: Hash binary assets directly and index image URLs on Riebeckite 0.3.2
+        run: git apply scripts/riebeckite-0.3.2.patch
+
       - name: Prepare Wrangler
         run: npm install --prefix "$RUNNER_TEMP/wrangler" --no-package-lock --no-audit --no-fund wrangler@4
 
@@ -129,6 +132,10 @@ jobs:
 
       - name: Build the site
         run: npm run build
+
+      - name: Fit newly written history before publication checks
+        continue-on-error: true
+        run: node scripts/fit-build-cache.mjs
 
       - name: Report Riebeckite cache to save
         shell: bash
