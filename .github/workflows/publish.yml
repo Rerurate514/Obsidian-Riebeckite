@@ -24,13 +24,19 @@ jobs:
       - name: Check out the site repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Check out the external content repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: Rerurate514/Obsidian-myNote
-          ref: main
-          token: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
-          path: content
+      - name: Start external content checkout
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
+        run: |
+          exec 9>"$RUNNER_TEMP/content.lock"
+          flock 9
+          rm -f "$RUNNER_TEMP/content.ok"
+          (
+            git -C "$RUNNER_TEMP" -c credential.helper='!gh auth git-credential' clone --quiet --depth=1 --no-tags --branch main \
+              "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" external-content &&
+              touch "$RUNNER_TEMP/content.ok"
+          ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
 
       - name: Verify latest revision
         run: |
@@ -47,12 +53,10 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Prepare Wrangler
+        run: npm install --prefix "$RUNNER_TEMP/wrangler" --no-package-lock --no-audit --no-fund wrangler@4
 
       - name: Restore publication state
         id: publication-state
@@ -99,6 +103,14 @@ jobs:
             riebeckite-build-v2-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('riebeckite.config.ts') }}-
             riebeckite-build-v2-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}-
 
+      - name: Verify external content checkout
+        shell: bash
+        run: |
+          flock "$RUNNER_TEMP/content.lock" true
+          cat "$RUNNER_TEMP/content.log"
+          test -f "$RUNNER_TEMP/content.ok"
+          mv -T "$RUNNER_TEMP/external-content" content
+
       - name: Report restored Riebeckite cache
         shell: bash
         run: |
@@ -109,32 +121,30 @@ jobs:
           fi
 
       - name: Validate configuration and plugins
-        run: npm exec -- riebeckite check
+        run: ./node_modules/.bin/riebeckite check
 
       - name: Build the site
-        run: npm exec -- riebeckite build
+        run: npm run build
 
       - name: Report Riebeckite cache to save
         shell: bash
         run: |
           echo "Riebeckite cache to save: $(du -sb .riebeckite | cut -f1) bytes"
 
-      - name: Validate the built artifact
-        run: npm exec -- riebeckite publish validate
-
-      - name: Publication gate
-        run: npm exec -- riebeckite publish gate
+      - name: Validate the built artifact and publication gate
+        run: ./node_modules/.bin/riebeckite publish gate
 
       - name: Deploy the built assets
-        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
-          command: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy
 
       - name: Record publication state
-        run: npm exec -- riebeckite publish record --trigger ci
+        run: ./node_modules/.bin/riebeckite publish record --trigger ci
 
       - name: Persist publication state
         shell: bash
