@@ -103,6 +103,10 @@ jobs:
             riebeckite-build-v2-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('riebeckite.config.ts') }}-
             riebeckite-build-v2-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}-
 
+      - name: Fit cached history to the Riebeckite 0.3.2 read limit
+        continue-on-error: true
+        run: node scripts/fit-build-cache.mjs
+
       - name: Verify external content checkout
         shell: bash
         run: |
