@@ -56,7 +56,10 @@ jobs:
         run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: Hash binary assets directly and index image URLs on Riebeckite 0.3.2
-        run: git apply scripts/riebeckite-0.3.2.patch
+        run: |
+          if node -e 'process.exit(["core", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
+            git apply scripts/riebeckite-0.3.2.patch
+          fi
 
       - name: Prepare Wrangler
         run: npm install --prefix "$RUNNER_TEMP/wrangler" --no-package-lock --no-audit --no-fund wrangler@4
