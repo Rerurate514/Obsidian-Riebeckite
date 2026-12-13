@@ -24,7 +24,7 @@ npm exec riebeckite build
 - `Rerurate514/Obsidian-myNote`: the content repository that holds the articles.
 - `content/`: clone `https://github.com/Rerurate514/Obsidian-myNote.git` here, or link an existing vault checkout. This directory is ignored by Git.
 - `riebeckite.config.ts`: site metadata, content exclusions, hash permalinks, and plugin setup.
-- `scripts/patch-riebeckite.mjs`: keeps Japanese taxonomy and folder pages routable. It runs automatically after `npm install`; rerun it with `npm run postinstall` after changing Riebeckite packages.
+- `scripts/riebeckite-0.3.2.patch`: GitHub Actions applies this after `npm ci` when both core and responsive-image are on 0.3.2. It hashes attachments as bytes and indexes image URLs. To reproduce the CI build locally on those versions, run `git apply scripts/riebeckite-0.3.2.patch` after `npm ci`.
 
 ## Deployment configuration
 
