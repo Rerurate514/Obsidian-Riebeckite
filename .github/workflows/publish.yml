@@ -8,7 +8,7 @@ on:
     types: [content-updated]
 
 concurrency:
-  group: riebeckite-production
+  group: bench-incremental
   cancel-in-progress: false
 
 env:
@@ -19,7 +19,7 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04-arm
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Check out the site repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -59,7 +59,7 @@ jobs:
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
 
       - name: Restore unused attachment index
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         continue-on-error: true
         with:
           path: .riebeckite/unused.json
@@ -130,7 +130,7 @@ jobs:
           fi
 
       - name: Restore Riebeckite build state
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         continue-on-error: true
         with:
           path: |
@@ -159,6 +159,8 @@ jobs:
             git apply scripts/riebeckite-0.3.2.patch
             git apply scripts/dependencies.patch
             node scripts/publication-snapshot.mjs
+            sed -i '/const outputChangeSet = ctx.outputChangeSet;/a\  const originalFetch = ctx.app.fetch.bind(ctx.app); ctx.app.fetch = async (...args) => { const start = performance.now(); const res = await originalFetch(...args); console.log("ROUTE", performance.now()-start, res.headers.get("content-type")); return res; };' node_modules/@riebeckite/honox/dist/index.js
+            sed -i '/const reusableOutputs = incremental/i\  console.log("PLAN",changeSet.added.length,changeSet.changed.length,changeSet.removed.length,previousState?.pipelineFingerprint === pipelineFingerprint,previousState?.outputs?.length);' node_modules/@riebeckite/core/dist/index.js
             echo "PUBLICATION_SNAPSHOT=$RUNNER_TEMP/publication-snapshot.json" >> "$GITHUB_ENV"
           fi
 
@@ -199,7 +201,7 @@ jobs:
             grep -aE 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
             echo "built=true" >> "$GITHUB_OUTPUT"
           else
-            rm -rf dist
+            exit 1
             mv "$RUNNER_TEMP/previous-state" .riebeckite/build/content-state.json
             echo "retry=true" >> "$GITHUB_OUTPUT"
           fi
@@ -244,77 +246,14 @@ jobs:
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate
 
-      - name: Deploy the built assets
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: "false"
-        shell: bash
-        run: |
-          flock "$RUNNER_TEMP/wrangler.lock" true
-          test -f "$RUNNER_TEMP/wrangler.ok" || { cat "$RUNNER_TEMP/wrangler.log"; exit 1; }
-          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy
-
-      - name: Record publication state
-        run: ./node_modules/.bin/riebeckite publish record --trigger ci
-
-      - name: Fit newly written history before caching
-        continue-on-error: true
-        run: node scripts/fit-build-cache.mjs
-
-      - name: Report Riebeckite cache to save
-        shell: bash
-        run: |
-          echo "Riebeckite cache to save: $(du -sb .riebeckite | cut -f1) bytes"
-
-      - name: Persist publication state
-        shell: bash
-        env:
-          PUBLICATION_STATE_SHA: ${{ steps.publication-state.outputs.sha }}
-        run: |
-          set -euo pipefail
-          state_file="$RIEBECKITE_PUBLICATION_STATE"
-          if [ ! -f "$state_file" ]; then
-            echo "::error::Deployment succeeded but publish record wrote no state to $state_file. Rerun the workflow to recover."
-            exit 1
-          fi
-
-          git fetch --depth=1 origin "$GITHUB_REF_NAME"
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
-            echo "::error::The source branch advanced during this run. The deployed revision is no longer current, so its publication state was not saved. Rerun against the current revision."
-            exit 1
-          fi
-
-          branch_status=0
-          git ls-remote --exit-code --heads origin "$PUBLICATION_STATE_BRANCH" > /dev/null 2>&1 || branch_status=$?
-          case "$branch_status" in
-            0)
-              git fetch --depth=1 origin "$PUBLICATION_STATE_BRANCH"
-              remote_sha="$(git rev-parse FETCH_HEAD)"
-              ;;
-            2)
-              remote_sha=""
-              ;;
-            *)
-              echo "::error::Could not query $PUBLICATION_STATE_BRANCH (git ls-remote exited $branch_status). The site was deployed; rerun to record its state."
-              exit 1
-              ;;
-          esac
-
-          if [ "$remote_sha" != "${PUBLICATION_STATE_SHA:-}" ]; then
-            echo "::error::The $PUBLICATION_STATE_BRANCH branch moved during this run (expected '${PUBLICATION_STATE_SHA:-<none>}', found '${remote_sha:-<none>}'). Refusing to overwrite newer state. The site was deployed; rerun to record the current state."
-            exit 1
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          blob="$(git hash-object -w "$state_file")"
-          tree="$(printf '100644 blob %s\tstate.json\n' "$blob" | git mktree)"
-          if [ -n "$remote_sha" ]; then
-            commit="$(git commit-tree "$tree" -p "$remote_sha" -m "公開状態を更新")"
-          else
-            commit="$(git commit-tree "$tree" -m "公開状態を更新")"
-          fi
-          git push origin "$commit:refs/heads/$PUBLICATION_STATE_BRANCH"
-          echo "Saved publication state to $PUBLICATION_STATE_BRANCH at $commit."
-
+      - run: |
+          grep -aE 'ROUTE|PLAN' "$RUNNER_TEMP/build.log" | sort -nrk2 | head -15 || true
+          node <<'JS'
+          const fs=require('fs'),cache=require('./.riebeckite/ssg-output-cache.json'),seen=new Set(),sizes={};let dup=0;
+          for(const [path,e] of Object.entries(cache.outputs)) {
+            const ext=path.split('.').at(-1);const n=fs.statSync('.riebeckite/ssg-output-cache.entries/'+e.cachePath).size;
+            if(seen.has(e.checksum))dup+=n;seen.add(e.checksum);sizes[ext]=(sizes[ext]||0)+n;
+          }
+          console.log('SIZES',dup,JSON.stringify(Object.entries(sizes).sort((a,b)=>b[1]-a[1]).slice(0,12)))
+          JS
+          jq 'del(.timingsMs,.manifestHookPlugins)' "$RUNNER_TEMP/metrics.json" | head -35 || true
