@@ -25,6 +25,19 @@ if (process.env.BUILD_PUBLICATION_SNAPSHOT) {
 `);
 
 patch("core/dist/index.js", [
+  ["  const dependentsByDependency = buildDependentsByDependency(", `  if (!changedPaths.length) return { direct, dependent };
+  const dependentsByDependency = buildDependentsByDependency(`],
+  ["  const outputChangeSet = await m.outputResolver.resolve({", `  const outputChangeSet = plan.reusableOutputs && !plan.fullRegenerationReasons.length && m.outputChangeSet?.affectedOutputCount === 0 && !m.outputChangeSet.fullRegenerationRequired
+    ? m.outputChangeSet
+    : await m.outputResolver.resolve({`],
+  ["  await m.pluginRuntime.runAssetTransforms(manifest);", `  m.pluginRuntime.publicImages = new Map();
+  await m.pluginRuntime.runAssetTransforms(manifest);`],
+  ["    return typeof content === \"string\" ? null : content;", `    if (typeof content === "string") return null;
+    m.publicImages?.set(path6, content);
+    return content;`],
+  ["    if (entry) m.pluginRuntime.emitCoreAsset(path6, await m.source.read(entry));\n  }", `    if (entry) m.pluginRuntime.emitCoreAsset(path6, m.pluginRuntime.publicImages?.get(path6) ?? await m.source.read(entry));
+  }
+  delete m.pluginRuntime.publicImages;`],
   ["function matchGlob(pattern, value) {\n  return globToRegExp(pattern).test(value);", `const compiledPatterns = new Map();
 function matchGlob(pattern, value) {
   if (!compiledPatterns.has(pattern)) compiledPatterns.set(pattern, globToRegExp(pattern));
@@ -48,7 +61,7 @@ function htmlToPlainText(html) {
 let assetBlobs;
 let reusedBytes = 0;
 async function fingerprintContentEntry(entry, read, includeMetadata, previousEntry, isContentPath) {
-  if (!includeMetadata && process.env.BUILD_PUBLICATION_SNAPSHOT && !isContentPath(entry.path) && entry.metadata?.size >= 65536) {
+  if (!includeMetadata && process.env.BUILD_PUBLICATION_SNAPSHOT && (isContentPath(entry.path) || entry.metadata?.size >= 65536)) {
     if (!assetBlobs) {
       assetBlobs = new Map();
       const git = (...args) => gitExec("git", ["-C", "content", ...args], { encoding: "utf8", maxBuffer: 8388608 });
@@ -67,15 +80,16 @@ async function fingerprintContentEntry(entry, read, includeMetadata, previousEnt
       }
     }
     const blob = assetBlobs.get(entry.path);
-    entry.buildBlob = blob;
-    if (blob && previousEntry?.buildBlob === blob && /^sha256:[0-9a-f]{64}$/.test(previousEntry.fingerprint)) {
+    const field = isContentPath(entry.path) ? "noteBlob" : "buildBlob";
+    entry[field] = blob;
+    if (blob && previousEntry?.[field] === blob && /^sha256:[0-9a-f]{64}$/.test(previousEntry.fingerprint)) {
       reusedBytes += entry.metadata.size;
       return previousEntry.fingerprint;
     }
     previousEntry = undefined;
   }`
   ],
-  ["          metadataFingerprint: fingerprintContentMetadata(entry),", "          buildBlob: entry.buildBlob,\n          metadataFingerprint: fingerprintContentMetadata(entry),"],
+  ["          metadataFingerprint: fingerprintContentMetadata(entry),", "          buildBlob: entry.buildBlob, noteBlob: entry.noteBlob,\n          metadataFingerprint: fingerprintContentMetadata(entry),"],
   ["  await m.pluginRuntime.runGeneratedOutputPlans(manifest);", `  m.pluginRuntime.buildHashes = new Map(plan.currentEntries
     .filter(({ fingerprint }) => /^sha256:[0-9a-f]{64}$/.test(fingerprint))
     .map(({ entry, fingerprint }) => [entry.path, fingerprint]));
