@@ -251,7 +251,9 @@ jobs:
           find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/first"
           mv "$PUBLICATION_SNAPSHOT" "$RUNNER_TEMP/first.json"
           rm -rf dist
-          BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/second" 2>&1
+          node scripts/fit-build-cache.mjs
+          node scripts/sparse.mjs verify
+          BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/second" 2>&1 || { grep -aoE 'Error: [A-Za-z ]+|EACCES|ENOENT|Reused asset bytes: [0-9]+' "$RUNNER_TEMP/second"; exit 1; }
           grep -aE 'Build complete|SSG outputs|Reused asset bytes' "$RUNNER_TEMP/second"
           find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/next"
           cmp "$RUNNER_TEMP/first" "$RUNNER_TEMP/next"
