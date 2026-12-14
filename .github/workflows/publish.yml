@@ -52,9 +52,8 @@ jobs:
             printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
             fetched=$(date +%s%3N)
             git read-tree HEAD
-            node -e 'for(const [p] of require("./.git/skip.json")) process.stdout.write(p+"\0")' | git update-index --skip-worktree -z --stdin
+            (cd .. && node scripts/sparse.mjs prepare)
             git checkout-index -au
-            node -e 'const fs=require("fs"); for(const [p,n] of require("./.git/skip.json")) {fs.mkdirSync(require("path").dirname(p),{recursive:true}); const fd=fs.openSync(p,"wx",0); fs.ftruncateSync(fd,n); fs.closeSync(fd)}'
             echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
             touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
@@ -185,58 +184,47 @@ jobs:
       - name: Validate configuration and plugins
         run: ./node_modules/.bin/riebeckite check
 
-      - name: Build the site
-        env:
-          GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN }}
-        run: |
-          sed -i '/const filePath = this.resolveFilePath(entry.path);/a\    (await import("node:fs")).appendFileSync(process.env.RUNNER_TEMP + "/reads", JSON.stringify(entry.path) + "\\n");' node_modules/@riebeckite/node/dist/index.js
-          build() {
-            RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build > "$RUNNER_TEMP/result" 2>&1
-          }
-          if ! build || grep -q EACCES "$RUNNER_TEMP/result"; then
-            echo "Retrying with full checkout"
-            rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
-            rm -f "$PUBLICATION_SNAPSHOT"
-            (
-              cd content
-              export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
-              rm -f .git/batch-*
-              node -e 'for(const [p] of require("./.git/skip.json")) console.log(JSON.stringify(p))' > .git/paths
-              git ls-files --stage -z | node -e 'const fs=require("fs"),paths=new Set(fs.readFileSync(".git/paths","utf8").trim().split("\n").filter(Boolean).map(JSON.parse)); for(const f of fs.readFileSync(0,"utf8").split("\0")) if(paths.has(f.slice(f.indexOf("\t")+1))) console.log(f.slice(7,47))'  | sort -u | split -n r/12 - .git/batch-
-              printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
-              git read-tree --empty
-              git -c checkout.workers=4 checkout -fq main
-            ) > "$RUNNER_TEMP/complete.log" 2>&1
-            build
-          fi
-          grep -E 'Reused asset bytes|Build complete' "$RUNNER_TEMP/result" || true
-          node scripts/sparse.mjs save
-          if [ -s "$RUNNER_TEMP/metrics.json" ]; then
-            jq -c '.timingsMs | {outputDependencyResolution,toSSG,unchangedOutputReuse}' "$RUNNER_TEMP/metrics.json"
-          fi
-
-      - name: Validate the built artifact and publication gate
-        run: ./node_modules/.bin/riebeckite publish gate
-
-      - name: Compare full checkout
-        env:
-          GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN }}
+      - name: Build with verified attachment metadata
+        id: sparse
+        shell: bash
         run: |
           if [ "$(cat content/.git/skip.json)" = '[]' ]; then exit 0; fi
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/sparse"
-          rm -rf dist
-          rm "$PUBLICATION_SNAPSHOT"
+          rm .riebeckite/build/content-state.json
+          if node scripts/sparse.mjs verify 2>/dev/null &&
+            BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/build.log" 2>&1 &&
+            node scripts/sparse.mjs save; then
+            grep -E 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore missing originals
+        if: steps.sparse.outputs.retry == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
+        run: |
+          rm -f "$PUBLICATION_SNAPSHOT"
+          rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
           (
             cd content
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
             rm -f .git/batch-*
-            node -e 'for(const [p] of require("./.git/skip.json")) console.log(JSON.stringify(p))' > .git/paths
-            git ls-files --stage -z | node -e 'const fs=require("fs"),paths=new Set(fs.readFileSync(".git/paths","utf8").trim().split("\n").filter(Boolean).map(JSON.parse)); for(const f of fs.readFileSync(0,"utf8").split("\0")) if(paths.has(f.slice(f.indexOf("\t")+1))) console.log(f.slice(7,47))'  | sort -u | split -n r/12 - .git/batch-
+            node -e 'for(const [,,blob] of require("./.git/skip.json")) console.log(blob)' | sort -u | split -n r/12 - .git/batch-
             printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
-            git read-tree --empty
-            git -c checkout.workers=4 checkout -fq main
+            rm .git/index
+            git read-tree HEAD
+            git checkout-index -afu
+            echo '[]' > .git/skip.json
           ) > "$RUNNER_TEMP/complete.log" 2>&1
-          BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/rebuild" 2>&1
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/full"
-          wc -l "$RUNNER_TEMP/"{full,sparse}
-          diff "$RUNNER_TEMP/"{full,sparse} | wc -l
+
+      - name: Build from full checkout
+        if: steps.sparse.outputs.built != 'true'
+        run: |
+          BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          node scripts/sparse.mjs save || echo "Attachment index unavailable"
+
+      - name: Validate the built artifact and publication gate
+        run: ./node_modules/.bin/riebeckite publish gate
+
