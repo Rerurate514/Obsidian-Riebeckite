@@ -8,7 +8,7 @@ on:
     types: [content-updated]
 
 concurrency:
-  group: sparse-bench
+  group: sparse-test
   cancel-in-progress: false
 
 env:
@@ -53,13 +53,13 @@ jobs:
             fetched=$(date +%s%3N)
             git read-tree HEAD
             (cd .. && node scripts/sparse.mjs prepare)
-            git checkout-index -au
+            git -c checkout.workers=4 checkout-index -au
             echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
             touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
 
       - name: Restore unused attachment index
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         continue-on-error: true
         with:
           path: .riebeckite/unused.json
@@ -189,13 +189,16 @@ jobs:
         shell: bash
         run: |
           if [ "$(cat content/.git/skip.json)" = '[]' ]; then exit 0; fi
-          rm .riebeckite/build/content-state.json
-          if node scripts/sparse.mjs verify 2>/dev/null &&
-            BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/build.log" 2>&1 &&
+          if ! node scripts/sparse.mjs verify 2>/dev/null; then
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/build.log" 2>&1 &&
             node scripts/sparse.mjs save; then
-            grep -E 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
+            grep -aE 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
             echo "built=true" >> "$GITHUB_OUTPUT"
           else
+            rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
             echo "retry=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -205,8 +208,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
         run: |
-          rm -f "$PUBLICATION_SNAPSHOT"
-          rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
+          rm -f "${PUBLICATION_SNAPSHOT:-}"
           (
             cd content
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
@@ -215,16 +217,26 @@ jobs:
             printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
             rm .git/index
             git read-tree HEAD
-            git checkout-index -afu
+            git -c checkout.workers=4 checkout-index -afu
             echo '[]' > .git/skip.json
           ) > "$RUNNER_TEMP/complete.log" 2>&1
 
       - name: Build from full checkout
         if: steps.sparse.outputs.built != 'true'
         run: |
-          BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
           node scripts/sparse.mjs save || echo "Attachment index unavailable"
+
+      - name: Report build timings
+        run: |
+          if [ -s "$RUNNER_TEMP/metrics.json" ]; then
+            jq -c '.timingsMs | {outputDependencyResolution,toSSG,unchangedOutputReuse}' "$RUNNER_TEMP/metrics.json"
+          fi
 
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate
 
+      - name: Check sparse result
+        run: |
+          test '${{ steps.sparse.outputs.built }}' = true
+          find dist -type f | wc -l
