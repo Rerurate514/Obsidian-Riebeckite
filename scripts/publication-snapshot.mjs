@@ -25,6 +25,23 @@ if (process.env.BUILD_PUBLICATION_SNAPSHOT) {
 `);
 
 patch("core/dist/index.js", [
+  ["function matchGlob(pattern, value) {\n  return globToRegExp(pattern).test(value);", `const compiledPatterns = new Map();
+function matchGlob(pattern, value) {
+  if (!compiledPatterns.has(pattern)) compiledPatterns.set(pattern, globToRegExp(pattern));
+  return compiledPatterns.get(pattern).test(value);`],
+  ["function htmlToPlainText(html) {\n  return decodeHTMLStrict(stripHtml(html)).replace(/\\s+/g, \" \").trim();", `const plainTextCache = new Map();
+function htmlToPlainText(html) {
+  if (plainTextCache.has(html)) return plainTextCache.get(html);
+  const text = decodeHTMLStrict(stripHtml(html)).replace(/\\s+/g, " ").trim();
+  if (html.length >= 256) plainTextCache.set(html, text);
+  return text;`],
+  ["    await saveContentBuildState(m.dependencies.buildStatePath, state2);", `    if (process.env.BUILD_PUBLICATION_SNAPSHOT && state2.provenance) {
+      m.pendingState = state2;
+      return;
+    }
+    await saveContentBuildState(m.dependencies.buildStatePath, state2);`],
+  ["    const state2 = await loadContentBuildState(m.dependencies.buildStatePath);", `    const state2 = m.pendingState ?? await loadContentBuildState(m.dependencies.buildStatePath);
+    delete m.pendingState;`],
   [
     "async function fingerprintContentEntry(entry, read, includeMetadata, previousEntry, isContentPath) {",
     `import { execFileSync as gitExec } from "node:child_process";
