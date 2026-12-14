@@ -29,21 +29,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
         run: |
+          mkdir content
+          if [ "$(awk '/MemAvailable/ {print $2}' /proc/meminfo)" -gt 10000000 ]; then
+            sudo mount -t tmpfs -o "size=6G,uid=$(id -u),gid=$(id -g),mode=0700" tmpfs content || echo "Using disk for content"
+          fi
           exec 9>"$RUNNER_TEMP/content.lock"
           flock 9
           rm -f "$RUNNER_TEMP/content.ok"
           (
             start=$(date +%s%3N)
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
-            cd "$RUNNER_TEMP"
-            git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" external-content
-            cd external-content
+            git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" content
+            cd content
             tree=$(date +%s%3N)
-            git rev-list --objects --missing=print HEAD | sed -n 's/^?//p' > .git/missing
-            if [ "$(wc -l < .git/missing)" -ge 256 ]; then
-              split -n r/16 .git/missing .git/batch-
-              printf '%s\0' .git/batch-* | xargs -0 -P16 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
-            fi
+            git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - .git/batch-
+            printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
             fetched=$(date +%s%3N)
             git -c checkout.workers=4 checkout --quiet --force main
             echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
@@ -150,7 +150,7 @@ jobs:
           test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
           test -f "$RUNNER_TEMP/content.ok"
           cat "$RUNNER_TEMP/content.time"
-          mv -T "$RUNNER_TEMP/external-content" content
+          df -h content
 
       - name: Report restored Riebeckite cache
         shell: bash
