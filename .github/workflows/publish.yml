@@ -33,9 +33,14 @@ jobs:
           flock 9
           rm -f "$RUNNER_TEMP/content.ok"
           (
-            git -C "$RUNNER_TEMP" -c credential.helper='!gh auth git-credential' clone --quiet --depth=1 --no-tags --branch main \
-              "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" external-content &&
-              touch "$RUNNER_TEMP/content.ok"
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
+            cd "$RUNNER_TEMP"
+            git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" external-content
+            cd external-content
+            git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - "$RUNNER_TEMP/part-"
+            printf '%s\0' "$RUNNER_TEMP"/part-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _
+            git checkout --quiet --force main
+            touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
 
       - name: Verify latest revision
@@ -50,19 +55,28 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+
+      - name: Prepare Wrangler
+        shell: bash
+        run: |
+          exec 9>"$RUNNER_TEMP/wrangler.lock"
+          flock 9
+          (
+            npm install --prefix "$RUNNER_TEMP/wrangler" --no-package-lock --no-audit --no-fund wrangler@4
+            touch "$RUNNER_TEMP/wrangler.ok"
+          ) </dev/null >"$RUNNER_TEMP/wrangler.log" 2>&1 &
 
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit --no-fund
 
-      - name: Hash binary assets directly and index image URLs on Riebeckite 0.3.2
+      - name: Prepare incremental publication on Riebeckite 0.3.2
         run: |
-          if node -e 'process.exit(["core", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
+          if node -e 'process.exit(["cli", "core", "plugin-canvas", "plugin-taxonomy", "plugin-related-posts", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
             git apply scripts/riebeckite-0.3.2.patch
+            git apply scripts/dependencies.patch
+            node scripts/publication-snapshot.mjs
+            echo "PUBLICATION_SNAPSHOT=$RUNNER_TEMP/publication-snapshot.json" >> "$GITHUB_ENV"
           fi
-
-      - name: Prepare Wrangler
-        run: npm install --prefix "$RUNNER_TEMP/wrangler" --no-package-lock --no-audit --no-fund wrangler@4
 
       - name: Restore publication state
         id: publication-state
@@ -117,7 +131,7 @@ jobs:
         shell: bash
         run: |
           flock "$RUNNER_TEMP/content.lock" true
-          cat "$RUNNER_TEMP/content.log"
+          test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
           test -f "$RUNNER_TEMP/content.ok"
           mv -T "$RUNNER_TEMP/external-content" content
 
@@ -134,16 +148,7 @@ jobs:
         run: ./node_modules/.bin/riebeckite check
 
       - name: Build the site
-        run: npm run build
-
-      - name: Fit newly written history before publication checks
-        continue-on-error: true
-        run: node scripts/fit-build-cache.mjs
-
-      - name: Report Riebeckite cache to save
-        shell: bash
-        run: |
-          echo "Riebeckite cache to save: $(du -sb .riebeckite | cut -f1) bytes"
+        run: BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
 
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate
@@ -155,10 +160,21 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
         shell: bash
         run: |
+          flock "$RUNNER_TEMP/wrangler.lock" true
+          test -f "$RUNNER_TEMP/wrangler.ok" || { cat "$RUNNER_TEMP/wrangler.log"; exit 1; }
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy
 
       - name: Record publication state
         run: ./node_modules/.bin/riebeckite publish record --trigger ci
+
+      - name: Fit newly written history before caching
+        continue-on-error: true
+        run: node scripts/fit-build-cache.mjs
+
+      - name: Report Riebeckite cache to save
+        shell: bash
+        run: |
+          echo "Riebeckite cache to save: $(du -sb .riebeckite | cut -f1) bytes"
 
       - name: Persist publication state
         shell: bash
