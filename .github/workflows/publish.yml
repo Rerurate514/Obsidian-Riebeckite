@@ -193,12 +193,14 @@ jobs:
             echo "retry=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          cp .riebeckite/build/content-state.json "$RUNNER_TEMP/previous-state"
           if RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/build.log" 2>&1 &&
             node scripts/sparse.mjs save; then
             grep -aE 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
             echo "built=true" >> "$GITHUB_OUTPUT"
           else
-            rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
+            rm -rf dist
+            mv "$RUNNER_TEMP/previous-state" .riebeckite/build/content-state.json
             echo "retry=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -224,7 +226,13 @@ jobs:
       - name: Build from full checkout
         if: steps.sparse.outputs.built != 'true'
         run: |
-          RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          export RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}"
+          if ! npm run build; then
+            if [ "${{ steps.sparse.outputs.retry }}" != true ]; then exit 1; fi
+            rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
+            rm -f "$PUBLICATION_SNAPSHOT"
+            npm run build
+          fi
           node scripts/sparse.mjs save || echo "Attachment index unavailable"
 
       - name: Report build timings
