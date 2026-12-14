@@ -24,7 +24,8 @@ npm exec riebeckite build
 - `Rerurate514/Obsidian-myNote`: the content repository that holds the articles.
 - `content/`: clone `https://github.com/Rerurate514/Obsidian-myNote.git` here, or link an existing vault checkout. This directory is ignored by Git.
 - `riebeckite.config.ts`: site metadata, content exclusions, hash permalinks, and plugin setup.
-- `scripts/riebeckite-0.3.2.patch`: GitHub Actions applies this after `npm ci` when both core and responsive-image are on 0.3.2. It hashes attachments as bytes and indexes image URLs. To reproduce the CI build locally on those versions, run `git apply scripts/riebeckite-0.3.2.patch` after `npm ci`.
+- On Riebeckite 0.3.2, GitHub Actions applies `scripts/riebeckite-0.3.2.patch` and `scripts/dependencies.patch` to hash attachments as bytes, index image URLs and track page dependencies. `scripts/publication-snapshot.mjs` lets the build, gate and record steps use the same manifest. The first build refreshes the dependency cache.
+- To reproduce this build after `npm ci`, apply both patches in order with `git apply`, run `node scripts/publication-snapshot.mjs`, export `PUBLICATION_SNAPSHOT="$(mktemp -d)/snapshot.json"` and run `BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build`. Use a fresh snapshot path for each build. Run `npm ci` to restore the original packages.
 
 ## Deployment configuration
 
