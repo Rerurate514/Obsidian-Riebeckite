@@ -24,6 +24,8 @@ jobs:
       - name: Check out the site repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+        with:
+          fetch-depth: 10
       - name: Start external content checkout
         shell: bash
         env:
@@ -158,6 +160,7 @@ jobs:
           if node -e 'process.exit(["cli", "core", "plugin-canvas", "plugin-taxonomy", "plugin-related-posts", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
             git apply scripts/riebeckite-0.3.2.patch
             git apply scripts/dependencies.patch
+            cp -r node_modules/@riebeckite/{core,node,cli} "$RUNNER_TEMP/"
             node scripts/publication-snapshot.mjs
             echo "PUBLICATION_SNAPSHOT=$RUNNER_TEMP/publication-snapshot.json" >> "$GITHUB_ENV"
           fi
@@ -260,3 +263,29 @@ jobs:
           cmp "$RUNNER_TEMP/first.json" "$PUBLICATION_SNAPSHOT"
           node scripts/output-originals.mjs trim
           du -sb .riebeckite
+          node scripts/output-originals.mjs restore
+          node scripts/fit-build-cache.mjs
+          cp -r .riebeckite "$RUNNER_TEMP/saved"
+          node <<'JS'
+          const fs=require('fs'), git=require('child_process').execFileSync;
+          const state=require('./.riebeckite/build/content-state.json');
+          const path=Object.keys(state.entries).find(p=>p.endsWith('.md') && state.entries[p].noteBlob && fs.statSync('content/'+p).size>1500);
+          fs.appendFileSync('content/'+path,'\n\nIncremental check 1214\n');
+          git('git',['-C','content','add','--',path]);
+          JS
+          for mode in changed baseline; do
+            rm -rf dist
+            if [ "$mode" = baseline ]; then
+              rm -rf .riebeckite
+              mv "$RUNNER_TEMP/saved" .riebeckite
+              cp -r "$RUNNER_TEMP/"{core,node,cli} node_modules/@riebeckite/
+              git show 5a2031c:scripts/publication-snapshot.mjs > "$RUNNER_TEMP/old.mjs"
+              node "$RUNNER_TEMP/old.mjs"
+            fi
+            BUILD_PUBLICATION_SNAPSHOT="$RUNNER_TEMP/$mode.json" RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/$mode.metrics" npm run build > "$RUNNER_TEMP/$mode.log" 2>&1
+            grep -aE 'Build complete|SSG outputs' "$RUNNER_TEMP/$mode.log"
+            jq '{processedContentCount,affectedOutputCount}' "$RUNNER_TEMP/$mode.metrics"
+            find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/$mode.sha"
+          done
+          cmp "$RUNNER_TEMP/"{baseline,changed}.sha
+          cmp "$RUNNER_TEMP/"{baseline,changed}.json
