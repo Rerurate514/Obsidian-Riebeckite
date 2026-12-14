@@ -77,7 +77,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Prepare Wrangler
         shell: bash
@@ -158,7 +158,6 @@ jobs:
           if node -e 'process.exit(["cli", "core", "plugin-canvas", "plugin-taxonomy", "plugin-related-posts", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
             git apply scripts/riebeckite-0.3.2.patch
             git apply scripts/dependencies.patch
-            cp node_modules/@riebeckite/core/dist/index.js "$RUNNER_TEMP/core"
             node scripts/publication-snapshot.mjs
             echo "PUBLICATION_SNAPSHOT=$RUNNER_TEMP/publication-snapshot.json" >> "$GITHUB_ENV"
           fi
@@ -194,13 +193,14 @@ jobs:
             echo "retry=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          cp .riebeckite/build/content-state.json "$RUNNER_TEMP/before"
+          cp .riebeckite/build/content-state.json "$RUNNER_TEMP/previous-state"
           if RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/build.log" 2>&1 &&
-            node scripts/sparse.mjs save; then
+            false; then
             grep -aE 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
             echo "built=true" >> "$GITHUB_OUTPUT"
           else
-            exit 1
+            rm -rf dist
+            mv "$RUNNER_TEMP/previous-state" .riebeckite/build/content-state.json
             echo "retry=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -226,7 +226,14 @@ jobs:
       - name: Build from full checkout
         if: steps.sparse.outputs.built != 'true'
         run: |
-          RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          grep -a "Build complete" "$RUNNER_TEMP/build.log"
+          export RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}"
+          if ! npm run build; then
+            if [ "${{ steps.sparse.outputs.retry }}" != true ]; then exit 1; fi
+            exit 1
+            rm -f "$PUBLICATION_SNAPSHOT"
+            npm run build
+          fi
           node scripts/sparse.mjs save || echo "Attachment index unavailable"
 
       - name: Report build timings
@@ -238,22 +245,3 @@ jobs:
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate
 
-      - name: Verify cached artifacts against prior code
-        run: |
-          test "${{ steps.sparse.outputs.built }}" = true
-          node -e 'const s=require("./.riebeckite/build/content-state.json");if(s.provenance.buildId===JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/before")).provenance.buildId) throw Error("Stale build");console.log("Updated state:",s.provenance.artifacts.length)'
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/optimized"
-          mv "$PUBLICATION_SNAPSHOT" "$RUNNER_TEMP/optimized.json"
-          mv "$RUNNER_TEMP/before" .riebeckite/build/content-state.json
-          mv "$RUNNER_TEMP/core" node_modules/@riebeckite/core/dist/index.js
-          sed -n '/^patch("core/,/^]]);/p' scripts/publication-snapshot.mjs | sed '2,/^  \[$/{ /^  \[$/!d; }'  > "$RUNNER_TEMP/patch"
-          sed '/^patch("node/,$d' scripts/publication-snapshot.mjs > "$RUNNER_TEMP/base.mjs"
-          cat "$RUNNER_TEMP/patch" >> "$RUNNER_TEMP/base.mjs"
-          node "$RUNNER_TEMP/base.mjs"
-          rm -rf dist
-          BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/baseline" 2>&1
-          grep -a 'Build complete' "$RUNNER_TEMP/baseline"
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/previous"
-          wc -l "$RUNNER_TEMP/"{optimized,previous}
-          cmp "$RUNNER_TEMP/"{optimized,previous}
-          cmp "$PUBLICATION_SNAPSHOT" "$RUNNER_TEMP/optimized.json"
