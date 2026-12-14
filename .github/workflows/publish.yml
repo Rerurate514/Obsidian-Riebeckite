@@ -42,10 +42,15 @@ jobs:
             git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" content
             cd content
             tree=$(date +%s%3N)
-            git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - .git/batch-
+            timeout 120 bash -c 'until test -f "$RUNNER_TEMP/ready"; do sleep .1; done'
+            (cd .. && node scripts/sparse.mjs) > "$RUNNER_TEMP/stats"
+            split -n r/12 .git/fetch .git/batch-
             printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
             fetched=$(date +%s%3N)
-            git -c checkout.workers=4 checkout --quiet --force main
+            git read-tree HEAD
+            node -e 'for(const [p] of require("./.git/skip.json")) process.stdout.write(p+"\0")' | git update-index --skip-worktree -z --stdin
+            git checkout-index -au
+            node -e 'const fs=require("fs"); for(const [p,n] of require("./.git/skip.json")) {fs.mkdirSync(require("path").dirname(p),{recursive:true}); fs.ftruncateSync(fs.openSync(p,"wx",0),n)}'
             echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
             touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
@@ -135,6 +140,7 @@ jobs:
 
       - name: Prepare incremental publication on Riebeckite 0.3.2
         run: |
+          touch "$RUNNER_TEMP/ready"
           flock "$RUNNER_TEMP/install.lock" true
           cat "$RUNNER_TEMP/install.log"
           test -f "$RUNNER_TEMP/install.ok"
@@ -150,6 +156,7 @@ jobs:
         run: |
           flock "$RUNNER_TEMP/content.lock" true
           test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
+          cat "$RUNNER_TEMP/stats"
           test -f "$RUNNER_TEMP/content.ok"
           cat "$RUNNER_TEMP/content.time"
           df -h content
@@ -169,8 +176,8 @@ jobs:
 
       - name: Build the site
         run: |
-          sed -i '/const filePath = this.resolveFilePath(entry.path);/a\    (await import("node:fs")).appendFileSync(process.env.RUNNER_TEMP + "/reads", JSON.stringify(entry.path) + "\\n");' node_modules/@riebeckite/node/dist/index.js
-          RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build > "$RUNNER_TEMP/result" 2>&1 || { grep -oE 'EACCES|ENOENT|Reused asset bytes: [0-9]+|Error: [a-zA-Z ]{1,35}' "$RUNNER_TEMP/result" | head; exit 1; }
+          grep -E 'Reused asset bytes|Build complete' "$RUNNER_TEMP/result"
           if [ -s "$RUNNER_TEMP/metrics.json" ]; then
             jq -c '.timingsMs | {outputDependencyResolution,toSSG,unchangedOutputReuse}' "$RUNNER_TEMP/metrics.json"
           fi
@@ -178,20 +185,17 @@ jobs:
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate
 
-      - name: Measure unused assets
+      - name: Compare full checkout
+        env:
+          GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN }}
         run: |
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          const used = new Set(fs.readFileSync(process.env.RUNNER_TEMP+'/reads','utf8').trim().split('\n').map(JSON.parse));
-          const entries = JSON.parse(fs.readFileSync('.riebeckite/build/content-state.json')).entries;
-          const skipped = Object.entries(entries).filter(([p,e])=>e.buildBlob && !used.has(p));
-          console.log('Reused asset candidates:',skipped.length, skipped.reduce((n,[p,e])=>n+JSON.parse(e.metadataFingerprint).size,0), 'reads:',used.size);
-          for(const [p] of skipped) fs.chmodSync('content/'+p,0);
-          JS
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/full"
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/sparse"
           rm -rf dist
           rm "$PUBLICATION_SNAPSHOT"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
+          git -C content read-tree --empty
+          git -C content checkout -fq main 2>"$RUNNER_TEMP/gitlog"
           BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/rebuild" 2>&1
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/sparse"
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/full"
           wc -l "$RUNNER_TEMP/"{full,sparse}
           diff "$RUNNER_TEMP/"{full,sparse} | wc -l
