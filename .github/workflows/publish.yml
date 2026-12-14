@@ -168,7 +168,11 @@ jobs:
         run: ./node_modules/.bin/riebeckite check
 
       - name: Build the site
-        run: BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+        run: |
+          RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          if [ -s "$RUNNER_TEMP/metrics.json" ]; then
+            jq -c '.timingsMs | {outputDependencyResolution,toSSG,unchangedOutputReuse}' "$RUNNER_TEMP/metrics.json"
+          fi
 
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate

@@ -11,6 +11,51 @@ function patch(file, edits) {
 }
 
 patch("core/dist/index.js", [
+  [
+    "async function fingerprintContentEntry(entry, read, includeMetadata, previousEntry, isContentPath) {",
+    `import { execFileSync as gitExec } from "node:child_process";
+let assetBlobs;
+let reusedBytes = 0;
+async function fingerprintContentEntry(entry, read, includeMetadata, previousEntry, isContentPath) {
+  if (!includeMetadata && process.env.BUILD_PUBLICATION_SNAPSHOT && !isContentPath(entry.path) && entry.metadata?.size >= 65536) {
+    if (!assetBlobs) {
+      assetBlobs = new Map();
+      const git = (...args) => gitExec("git", ["-C", "content", ...args], { encoding: "utf8", maxBuffer: 8388608 });
+      let files = [];
+      try {
+        git("diff-files", "--quiet");
+        files = git("ls-files", "--stage", "-z").split("\\0");
+      } catch {
+        console.warn("Git asset metadata unavailable; hashing files directly.");
+      }
+      if (!files.some(file => file.endsWith("/.gitattributes") || file.endsWith("\\t.gitattributes"))) {
+        for (const file of files) {
+          const match = /^100(?:644|755) ([a-f0-9]{40}) 0\\t(.+)$/s.exec(file);
+          if (match) assetBlobs.set(match[2], match[1]);
+        }
+      }
+    }
+    const blob = assetBlobs.get(entry.path);
+    entry.buildBlob = blob;
+    if (blob && previousEntry?.buildBlob === blob && /^sha256:[0-9a-f]{64}$/.test(previousEntry.fingerprint)) {
+      reusedBytes += entry.metadata.size;
+      return previousEntry.fingerprint;
+    }
+    previousEntry = undefined;
+  }`
+  ],
+  ["          metadataFingerprint: fingerprintContentMetadata(entry),", "          buildBlob: entry.buildBlob,\n          metadataFingerprint: fingerprintContentMetadata(entry),"],
+  ["  await m.pluginRuntime.runGeneratedOutputPlans(manifest);", `  m.pluginRuntime.buildHashes = new Map(plan.currentEntries
+    .filter(({ fingerprint }) => /^sha256:[0-9a-f]{64}$/.test(fingerprint))
+    .map(({ entry, fingerprint }) => [entry.path, fingerprint]));
+  try {
+    await m.pluginRuntime.runGeneratedOutputPlans(manifest);
+  } finally {
+    delete m.pluginRuntime.buildHashes;
+  }`],
+  ["fingerprintContent2(await source.read(entry))", "m.buildHashes?.get(entry.path) ?? fingerprintContent2(await source.read(entry))"],
+  ["  const changeSet = await m.dependencies.observability.tracer.span(", `  console.log("Reused asset bytes:", reusedBytes, "indexed:", assetBlobs?.size, "mapped:", currentEntries.filter(item => item.entry.buildBlob).length);
+  const changeSet = await m.dependencies.observability.tracer.span(`],
   ["for (const slug of changed) {", "for (const slug of [...changed]) {"],
   [
   "    return manifest;\n  });\n}\n\n",
