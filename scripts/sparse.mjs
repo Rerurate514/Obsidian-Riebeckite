@@ -1,12 +1,40 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { closeSync, ftruncateSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { createHash } from "node:crypto";
 
 const key = (path, blob) => createHash("sha256").update(`${blob}:${path}`).digest("hex");
 const index = ".riebeckite/unused.json";
-if (process.argv[2] === "save") {
-  const used = new Set(readFileSync(`${process.env.RUNNER_TEMP}/reads`, "utf8").trim().split("\n").map(JSON.parse));
+const mode = process.argv[2];
+const plan = "content/.git/skip.json";
+if (mode === "prepare") {
+  const skip = JSON.parse(readFileSync(plan));
+  if (skip.length) {
+    execFileSync("git", ["-C", "content", "update-index", "--skip-worktree", "-z", "--stdin"], {
+      input: skip.map(([path]) => `${path}\0`).join("")
+    });
+    for (const [path, size] of skip) {
+      const file = `content/${path}`;
+      mkdirSync(dirname(file), { recursive: true });
+      const fd = openSync(file, "wx", 0);
+      ftruncateSync(fd, size);
+      closeSync(fd);
+    }
+  }
+  process.exit(0);
+}
+if (mode === "save" || mode === "verify") {
   const state = JSON.parse(readFileSync(".riebeckite/build/content-state.json"));
+  const skip = JSON.parse(readFileSync(plan));
+  if (mode === "verify") {
+    for (const [path, size, blob] of skip) {
+      const entry = state.entries[path];
+      if (entry?.buildBlob !== blob || JSON.parse(entry.metadataFingerprint).size !== size || !/^sha256:[0-9a-f]{64}$/.test(entry.fingerprint)) process.exit(1);
+    }
+    process.exit(0);
+  }
+  const used = new Set(JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/reads`)));
+  if (!used.size || skip.some(([path]) => used.has(path))) process.exit(1);
   const unused = {};
   for (const [path, entry] of Object.entries(state.entries)) {
     if (entry.buildBlob && !used.has(path) && /^sha256:[0-9a-f]{64}$/.test(entry.fingerprint)) {
@@ -31,7 +59,7 @@ for (const line of tree) {
   if (mode === "100644") {
     const size = unused[key(path, blob)];
     if (Number.isSafeInteger(size) && size >= 65536 && size < 1073741824) {
-      skip.push([path, size]);
+      skip.push([path, size, blob]);
       bytes += size;
       continue;
     }
@@ -39,5 +67,5 @@ for (const line of tree) {
   fetch.add(blob);
 }
 console.log("Reused asset candidates:", skip.length, bytes);
-writeFileSync("content/.git/skip.json", JSON.stringify(skip));
+writeFileSync(plan, JSON.stringify(skip));
 writeFileSync("content/.git/fetch", [...fetch].join("\n") + "\n");
