@@ -33,20 +33,26 @@ jobs:
           flock 9
           rm -f "$RUNNER_TEMP/content.ok"
           (
+            start=$(date +%s%3N)
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
             cd "$RUNNER_TEMP"
             git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" external-content
             cd external-content
-            git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - "$RUNNER_TEMP/part-"
-            printf '%s\0' "$RUNNER_TEMP"/part-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _
-            git checkout --quiet --force main
+            tree=$(date +%s%3N)
+            git rev-list --objects --missing=print HEAD | sed -n 's/^?//p' > .git/missing
+            if [ "$(wc -l < .git/missing)" -ge 256 ]; then
+              split -n r/16 .git/missing .git/batch-
+              printf '%s\0' .git/batch-* | xargs -0 -P16 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
+            fi
+            fetched=$(date +%s%3N)
+            git -c checkout.workers=4 checkout --quiet --force main
+            echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
             touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
 
       - name: Verify latest revision
         run: |
-          git fetch --depth=1 origin "$GITHUB_REF_NAME"
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+          if [ "$(git rev-parse HEAD)" != "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" ]; then
             echo "This run is for an older revision; stop so the current branch head can publish."
             exit 1
           fi
@@ -67,16 +73,14 @@ jobs:
           ) </dev/null >"$RUNNER_TEMP/wrangler.log" 2>&1 &
 
       - name: Install dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
-
-      - name: Prepare incremental publication on Riebeckite 0.3.2
+        shell: bash
         run: |
-          if node -e 'process.exit(["cli", "core", "plugin-canvas", "plugin-taxonomy", "plugin-related-posts", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
-            git apply scripts/riebeckite-0.3.2.patch
-            git apply scripts/dependencies.patch
-            node scripts/publication-snapshot.mjs
-            echo "PUBLICATION_SNAPSHOT=$RUNNER_TEMP/publication-snapshot.json" >> "$GITHUB_ENV"
-          fi
+          exec 9>"$RUNNER_TEMP/install.lock"
+          flock 9
+          (
+            npm ci --prefer-offline --no-audit --no-fund 9>&-
+            touch "$RUNNER_TEMP/install.ok"
+          ) </dev/null >"$RUNNER_TEMP/install.log" 2>&1 &
 
       - name: Restore publication state
         id: publication-state
@@ -127,18 +131,32 @@ jobs:
         continue-on-error: true
         run: node scripts/fit-build-cache.mjs
 
+      - name: Prepare incremental publication on Riebeckite 0.3.2
+        run: |
+          flock "$RUNNER_TEMP/install.lock" true
+          cat "$RUNNER_TEMP/install.log"
+          test -f "$RUNNER_TEMP/install.ok"
+          if node -e 'process.exit(["cli", "core", "plugin-canvas", "plugin-taxonomy", "plugin-related-posts", "plugin-responsive-image"].every(name => require(`./node_modules/@riebeckite/${name}/package.json`).version === "0.3.2") ? 0 : 1)'; then
+            git apply scripts/riebeckite-0.3.2.patch
+            git apply scripts/dependencies.patch
+            node scripts/publication-snapshot.mjs
+            echo "PUBLICATION_SNAPSHOT=$RUNNER_TEMP/publication-snapshot.json" >> "$GITHUB_ENV"
+          fi
+
       - name: Verify external content checkout
         shell: bash
         run: |
           flock "$RUNNER_TEMP/content.lock" true
           test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
           test -f "$RUNNER_TEMP/content.ok"
+          cat "$RUNNER_TEMP/content.time"
           mv -T "$RUNNER_TEMP/external-content" content
 
       - name: Report restored Riebeckite cache
         shell: bash
         run: |
           if [ -d .riebeckite ]; then
+            du -sb .riebeckite/{build,cache,ssg-output-cache.*} || true
             echo "Restored Riebeckite cache: $(du -sb .riebeckite | cut -f1) bytes"
           else
             echo "Restored Riebeckite cache: 0 bytes (cold build)"
