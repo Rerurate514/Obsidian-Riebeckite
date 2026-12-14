@@ -168,6 +168,7 @@ jobs:
           flock "$RUNNER_TEMP/content.lock" true
           test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
           test -f "$RUNNER_TEMP/content.ok"
+          node scripts/output-originals.mjs restore 2>/dev/null || echo "Output cache incomplete"
           cat "$RUNNER_TEMP/stats" "$RUNNER_TEMP/content.time"
           df -h content
 
@@ -265,6 +266,7 @@ jobs:
       - name: Report Riebeckite cache to save
         shell: bash
         run: |
+          node scripts/output-originals.mjs trim 2>/dev/null || echo "Could not finish trimming cached originals"
           echo "Riebeckite cache to save: $(du -sb .riebeckite | cut -f1) bytes"
 
       - name: Persist publication state
