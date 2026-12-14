@@ -21,17 +21,15 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out the site repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
       - name: Start external content checkout
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
         run: |
-          mkdir content
+          cd "$RUNNER_TEMP"
+          mkdir external-content
           if [ "$(awk '/MemAvailable/ {print $2}' /proc/meminfo)" -gt 10000000 ]; then
-            sudo mount -t tmpfs -o "size=6G,uid=$(id -u),gid=$(id -g),mode=0700" tmpfs content || echo "Using disk for content"
+            sudo mount -t tmpfs -o "size=6G,uid=$(id -u),gid=$(id -g),mode=0700" tmpfs external-content || echo "Using disk for content"
           fi
           exec 9>"$RUNNER_TEMP/content.lock"
           flock 9
@@ -39,8 +37,8 @@ jobs:
           (
             start=$(date +%s%3N)
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
-            git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" content
-            cd content
+            git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" external-content
+            cd external-content
             tree=$(date +%s%3N)
             git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - .git/batch-
             printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
@@ -49,6 +47,9 @@ jobs:
             echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
             touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
+
+      - name: Check out the site repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Verify latest revision
         run: |
@@ -152,6 +153,8 @@ jobs:
           test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
           test -f "$RUNNER_TEMP/content.ok"
           cat "$RUNNER_TEMP/content.time"
+          mkdir content
+          sudo mount --bind "$RUNNER_TEMP/external-content" content
           df -h content
 
       - name: Report restored Riebeckite cache
@@ -164,11 +167,13 @@ jobs:
             echo "Restored Riebeckite cache: 0 bytes (cold build)"
           fi
 
-      - name: Validate configuration and plugins
-        run: ./node_modules/.bin/riebeckite check
-
-      - name: Build the site
-        run: BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+      - name: Build the site and validate configuration and plugins
+        shell: bash
+        run: |
+          ./node_modules/.bin/riebeckite check &
+          check_pid=$!
+          BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          wait "$check_pid"
 
       - name: Validate the built artifact and publication gate
         run: ./node_modules/.bin/riebeckite publish gate
