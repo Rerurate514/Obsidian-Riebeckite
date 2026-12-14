@@ -10,6 +10,20 @@ function patch(file, edits) {
   writeFileSync(path, code);
 }
 
+patch("node/dist/index.js", [
+  ["  async read(entry) {\n    const filePath = this.resolveFilePath(entry.path);", `  async read(entry) {
+    const filePath = this.resolveFilePath(entry.path);
+    if (process.env.BUILD_PUBLICATION_SNAPSHOT) readPaths.add(entry.path);`],
+]);
+const nodeFile = "node_modules/@riebeckite/node/dist/index.js";
+writeFileSync(nodeFile, readFileSync(nodeFile, "utf8") + `
+import { writeFileSync as saveReads } from "node:fs";
+const readPaths = new Set();
+if (process.env.BUILD_PUBLICATION_SNAPSHOT) {
+  process.on("exit", () => saveReads(process.env.RUNNER_TEMP + "/reads", JSON.stringify([...readPaths])));
+}
+`);
+
 patch("core/dist/index.js", [
   [
     "async function fingerprintContentEntry(entry, read, includeMetadata, previousEntry, isContentPath) {",

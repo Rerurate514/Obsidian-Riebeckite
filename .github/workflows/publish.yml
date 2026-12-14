@@ -42,16 +42,33 @@ jobs:
             git clone --quiet --filter=blob:none --no-checkout --depth=1 --no-tags --branch main "$GITHUB_SERVER_URL/Rerurate514/Obsidian-myNote.git" content
             cd content
             tree=$(date +%s%3N)
-            git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - .git/batch-
+            timeout 120 bash -c 'until test -f "$RUNNER_TEMP/ready"; do sleep .1; done'
+            if (cd .. && node scripts/sparse.mjs) > "$RUNNER_TEMP/stats" 2>/dev/null; then
+              split -n r/12 .git/fetch .git/batch-
+            else
+              echo '[]' > .git/skip.json
+              git ls-tree -r HEAD | awk '$2 == "blob" {print $3}' | sort -u | split -n r/12 - .git/batch-
+            fi
             printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
             fetched=$(date +%s%3N)
-            git -c checkout.workers=4 checkout --quiet --force main
+            git read-tree HEAD
+            (cd .. && node scripts/sparse.mjs prepare)
+            git -c checkout.workers=4 checkout-index -au
             echo "Tree: $((tree-start)) ms; fetch: $((fetched-tree)) ms; checkout: $(( $(date +%s%3N)-fetched )) ms" > "$RUNNER_TEMP/content.time"
             touch "$RUNNER_TEMP/content.ok"
           ) </dev/null >"$RUNNER_TEMP/content.log" 2>&1 &
 
+      - name: Restore unused attachment index
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        continue-on-error: true
+        with:
+          path: .riebeckite/unused.json
+          key: unused-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: unused-v1-
+
       - name: Verify latest revision
         run: |
+          touch "$RUNNER_TEMP/ready"
           if [ "$(git rev-parse HEAD)" != "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" ]; then
             echo "This run is for an older revision; stop so the current branch head can publish."
             exit 1
@@ -151,7 +168,7 @@ jobs:
           flock "$RUNNER_TEMP/content.lock" true
           test -s "$RUNNER_TEMP/content.log" && echo "Git produced diagnostics" || true
           test -f "$RUNNER_TEMP/content.ok"
-          cat "$RUNNER_TEMP/content.time"
+          cat "$RUNNER_TEMP/stats" "$RUNNER_TEMP/content.time"
           df -h content
 
       - name: Report restored Riebeckite cache
@@ -167,9 +184,51 @@ jobs:
       - name: Validate configuration and plugins
         run: ./node_modules/.bin/riebeckite check
 
-      - name: Build the site
+      - name: Build with verified attachment metadata
+        id: sparse
+        shell: bash
+        run: |
+          if [ "$(cat content/.git/skip.json)" = '[]' ]; then exit 0; fi
+          if ! node scripts/sparse.mjs verify 2>/dev/null; then
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="$PUBLICATION_SNAPSHOT" npm run build > "$RUNNER_TEMP/build.log" 2>&1 &&
+            node scripts/sparse.mjs save; then
+            grep -aE 'Reused asset bytes|Build complete' "$RUNNER_TEMP/build.log" || true
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf dist .riebeckite/build .riebeckite/cache .riebeckite/ssg-output-cache*
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore missing originals
+        if: steps.sparse.outputs.retry == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RIEBECKITE_CONTENT_READ_TOKEN || github.token }}
+        run: |
+          rm -f "${PUBLICATION_SNAPSHOT:-}"
+          (
+            cd content
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
+            rm -f .git/batch-*
+            node -e 'for(const [,,blob] of require("./.git/skip.json")) console.log(blob)' | sort -u | split -n r/12 - .git/batch-
+            printf '%s\0' .git/batch-* | xargs -0 -P12 -n1 bash -ec 'git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-write-fetch-head --no-tags --no-auto-maintenance --no-recurse-submodules --no-filter origin --stdin < "$1"' _ || echo "Retrying at checkout"
+            rm .git/index
+            git read-tree HEAD
+            git -c checkout.workers=4 checkout-index -afu
+            echo '[]' > .git/skip.json
+          ) > "$RUNNER_TEMP/complete.log" 2>&1
+
+      - name: Build from full checkout
+        if: steps.sparse.outputs.built != 'true'
         run: |
           RIEBECKITE_SSG_METRICS_FILE="$RUNNER_TEMP/metrics.json" BUILD_PUBLICATION_SNAPSHOT="${PUBLICATION_SNAPSHOT:-}" npm run build
+          node scripts/sparse.mjs save || echo "Attachment index unavailable"
+
+      - name: Report build timings
+        run: |
           if [ -s "$RUNNER_TEMP/metrics.json" ]; then
             jq -c '.timingsMs | {outputDependencyResolution,toSSG,unchangedOutputReuse}' "$RUNNER_TEMP/metrics.json"
           fi
