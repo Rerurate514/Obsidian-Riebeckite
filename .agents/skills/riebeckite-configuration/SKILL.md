@@ -1,7 +1,7 @@
 ---
 name: riebeckite-configuration
 description: Use when changing Riebeckite site configuration, scripts, content paths, or integration settings.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 # Configuration workflow

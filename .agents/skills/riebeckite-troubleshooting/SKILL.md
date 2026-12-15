@@ -1,7 +1,7 @@
 ---
 name: riebeckite-troubleshooting
 description: Use when a Riebeckite check, build, preview, or content resolution fails.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 # Troubleshooting workflow

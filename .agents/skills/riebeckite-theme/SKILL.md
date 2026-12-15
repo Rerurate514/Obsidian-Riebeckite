@@ -1,7 +1,7 @@
 ---
 name: riebeckite-theme
 description: Use when creating or changing a Riebeckite theme or its presentation.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 # Theme workflow

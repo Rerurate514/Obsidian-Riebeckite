@@ -1,7 +1,7 @@
 ---
 name: riebeckite-plugin
 description: Use when creating or changing a local Riebeckite Plugin.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 # Local Plugin workflow

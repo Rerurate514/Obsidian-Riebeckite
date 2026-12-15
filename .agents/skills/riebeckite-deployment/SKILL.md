@@ -1,7 +1,7 @@
 ---
 name: riebeckite-deployment
 description: Use when configuring, changing, or verifying a Riebeckite site deployment.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 # Deployment workflow

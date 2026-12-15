@@ -1,7 +1,7 @@
 ---
 name: riebeckite-site
 description: Use when adding or editing pages, frontmatter, or internal links in a Riebeckite site.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 <!-- riebeckite:content-source local -->

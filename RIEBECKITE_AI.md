@@ -1,5 +1,5 @@
 ---
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 # Riebeckite AI guide
 

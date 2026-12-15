@@ -1,7 +1,7 @@
 ---
 name: riebeckite-upgrade
 description: Use when upgrading Riebeckite packages or reconciling a project with a newer release.
-riebeckiteVersion: "0.3.2"
+riebeckiteVersion: "0.4.0"
 ---
 
 # Riebeckite upgrade workflow
