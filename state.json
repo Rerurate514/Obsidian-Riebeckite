@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "b9c2c2d9-8583-4ea2-bdf9-abdb92ee1d43",
-    "publishedAt": "2026-12-21T07:18:26.059Z",
-    "publicationFingerprint": "bf0eea002fc8eaf4fd4cc91fb5c80887df822cb4690a063791168880ff98d6d5",
+    "runId": "3a900fec-231c-41f5-84cb-a38cecc3b781",
+    "publishedAt": "2026-12-21T08:34:44.271Z",
+    "publicationFingerprint": "b4ca4c1059ddcc8c9d8b6f2e8e70552e1bc1438d585225706c87ce5010778d6b",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
@@ -482,8 +482,8 @@
         "permalink": "/cfPRVLK7NN0m",
         "title": "KagoyaVPSCloud使う",
         "visibility": "public",
-        "fingerprint": "36325e7970c9e1fb8ef69f5677a3339919b6796af0fdd010241835511f80b461",
-        "contentFingerprint": "7cdb0726bbf6c2dad1ae5ca9b0d510ed288809ed41ff5572e65f66c26d04a45b"
+        "fingerprint": "929d7f19f125db0fcafe86f8fe7c84f423eb43038fc3cec88e589c208dc78504",
+        "contentFingerprint": "4dee5bfcf2079f8c7a03e8940bafa21330b503d344fd9acdbe6d5ffbb8a75d20"
       },
       {
         "slug": "Inbox-Notes/KPI",
@@ -4767,7 +4767,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "a72e6073709c35b9a2f3332e4fa0922fe80678b6ab0d173ecee9e4783054d124",
+    "artifactFingerprint": "a451ec0f40f1edce170bbb89ebd2c3bdda89c6b28c0a8382143a9840c83e2abb",
     "provider": "cloudflare-workers"
   }
 }
