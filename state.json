@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "309ff6e9-8f8f-4568-96be-cf7f9d0a558f",
-    "publishedAt": "2026-12-23T19:12:27.032Z",
-    "publicationFingerprint": "b4ca4c1059ddcc8c9d8b6f2e8e70552e1bc1438d585225706c87ce5010778d6b",
+    "runId": "d5c0df5a-160d-47ab-9dfe-617b96e12c52",
+    "publishedAt": "2026-12-23T19:17:45.132Z",
+    "publicationFingerprint": "57199568bc1ee43291038b84a242c5d504388bba09096372924de7426f4b5165",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
@@ -156,6 +156,14 @@
         "visibility": "public",
         "fingerprint": "cda5301f961094edea5535ededb183e6b91cdbf4d24ddf5abc2f47cd1f8643cd",
         "contentFingerprint": "9b24810cfbbf9b1289afff4ad98ce2da05073a415658dfc8b31c389a192f5744"
+      },
+      {
+        "slug": "articles/viteのプラグイン作ってみる",
+        "permalink": "/5M7CT6TxVBgt",
+        "title": "viteのプラグイン作ってみる",
+        "visibility": "public",
+        "fingerprint": "2eef20a206b01fa0900a5475c0954429b8b00120e989174b9c5e5c65f6c1a6b4",
+        "contentFingerprint": "bfc1414252928c98c0d64132691ddd45462b8c3d54a841c022291e2cb457c7b9"
       },
       {
         "slug": "articles/zedを使ってみる。ついでにUIをVSCodeっぽくする。",
@@ -4767,7 +4775,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "a451ec0f40f1edce170bbb89ebd2c3bdda89c6b28c0a8382143a9840c83e2abb",
+    "artifactFingerprint": "1052ee114e55e4b66ba7519e7b31e0c0ff3374fd843706b625494db5cd7fa101",
     "provider": "cloudflare-workers"
   }
 }
