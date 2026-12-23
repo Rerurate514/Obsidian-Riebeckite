@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "f7b37985-eec6-4cd8-a9b2-8cd97109d05c",
-    "publishedAt": "2026-12-23T19:32:34.014Z",
-    "publicationFingerprint": "57199568bc1ee43291038b84a242c5d504388bba09096372924de7426f4b5165",
+    "runId": "b099aeb5-5b80-4c61-9a73-758155fd1579",
+    "publishedAt": "2026-12-23T19:38:02.466Z",
+    "publicationFingerprint": "5dfeb6e0ef03e1150abc42ad6028f5ee4da2d6af29562d1f0e9be13b6f1ac1f5",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
@@ -162,8 +162,8 @@
         "permalink": "/5M7CT6TxVBgt",
         "title": "viteのプラグイン作ってみる",
         "visibility": "public",
-        "fingerprint": "2eef20a206b01fa0900a5475c0954429b8b00120e989174b9c5e5c65f6c1a6b4",
-        "contentFingerprint": "bfc1414252928c98c0d64132691ddd45462b8c3d54a841c022291e2cb457c7b9"
+        "fingerprint": "f82e43e6deed1ab6e7fdcc07ad200b46a2874174e7c3f2d1c09c0288046ebbd6",
+        "contentFingerprint": "24f8c750badf05eab4c24898da91005f1827f1609812c4b9e5b6aa0a9f126352"
       },
       {
         "slug": "articles/zedを使ってみる。ついでにUIをVSCodeっぽくする。",
@@ -284,6 +284,14 @@
         "visibility": "public",
         "fingerprint": "f81ad023b1532369d632197cd498ae790d4cb02ac89ba156010dd7ddae3dc109",
         "contentFingerprint": "ecd8bfd0d4f3cb28e4b242d54936d962a2478c52f0805b3831060962d02f0ef5"
+      },
+      {
+        "slug": "Excalidraw/viteのプラグイン作ってみる-hooks",
+        "permalink": "/D_wdjKqCw0lr",
+        "title": "viteのプラグイン作ってみる-hooks",
+        "visibility": "public",
+        "fingerprint": "883487e2a8578c6066625126b44ac7f7f0af9b928612d784b37057ec4812f394",
+        "contentFingerprint": "4e266e93400748fcddc2009ab40a541f5b65fd2c21d5d9806cc844daf3d44e98"
       },
       {
         "slug": "Inbox-Notes/API",
@@ -4775,7 +4783,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "1052ee114e55e4b66ba7519e7b31e0c0ff3374fd843706b625494db5cd7fa101",
+    "artifactFingerprint": "c36370ba4983b9c8f2cb9015dc787b5fd0c52d180191e19ee4b58f191181ded8",
     "provider": "cloudflare-workers"
   }
 }
