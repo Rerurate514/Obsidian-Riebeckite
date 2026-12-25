@@ -1,9 +1,9 @@
 {
   "version": 1,
   "lastSuccess": {
-    "runId": "953d9cd4-e0ac-4b02-b52f-532cacf0d1d7",
-    "publishedAt": "2026-12-24T15:28:29.135Z",
-    "publicationFingerprint": "5dfeb6e0ef03e1150abc42ad6028f5ee4da2d6af29562d1f0e9be13b6f1ac1f5",
+    "runId": "e430f609-ecf6-4800-9a2d-c8958289da5c",
+    "publishedAt": "2026-12-25T08:42:58.891Z",
+    "publicationFingerprint": "1232d0e1a8034e82224e56787058f722dcf063af90d44b1ff3ea00de7ae43532",
     "entries": [
       {
         "slug": "articles/2026年末、最近の自分の開発環境について",
@@ -162,8 +162,8 @@
         "permalink": "/5M7CT6TxVBgt",
         "title": "viteのプラグイン作ってみる",
         "visibility": "public",
-        "fingerprint": "f82e43e6deed1ab6e7fdcc07ad200b46a2874174e7c3f2d1c09c0288046ebbd6",
-        "contentFingerprint": "24f8c750badf05eab4c24898da91005f1827f1609812c4b9e5b6aa0a9f126352"
+        "fingerprint": "48a2ab28067a1d7e810569a8b04fc52352be1b078141ad10bd6b2fb5592fbf45",
+        "contentFingerprint": "35c4a8aded1c4200484602882aa8b8e6b7876683d4b80daaad4e2232ae8b537e"
       },
       {
         "slug": "articles/zedを使ってみる。ついでにUIをVSCodeっぽくする。",
@@ -204,6 +204,14 @@
         "visibility": "public",
         "fingerprint": "83f6fb5da6efbdb233ba669f610885a045ad8f8d85385405620b021ec1b35214",
         "contentFingerprint": "7e9928c75012561bfc7b1202fdd092eadb7d912114ed48bddc07c76c1d0ad80c"
+      },
+      {
+        "slug": "articles/最近作ってる自分だけAIハーネスの話",
+        "permalink": "/cv0xulLcyt1R",
+        "title": "最近作ってる自分だけAIハーネスの話",
+        "visibility": "public",
+        "fingerprint": "faedaab6d5dfc6f6bfffd9d555dd2ff3bb5c659f70d87ea8f36d46658a1a0563",
+        "contentFingerprint": "4c1073cfda8150062f1f0cffff36bf75a85cddba8d23ee0271610956e2829576"
       },
       {
         "slug": "articles/名づけについての覚書",
@@ -270,6 +278,14 @@
         "contentFingerprint": "baeaa0940f4d34faf8bfec25d338582f1d5dceb14bb8a2a795143c8ed57ed566"
       },
       {
+        "slug": "Config/Extra/Excalidraw/viteのプラグイン作ってみる-hooks",
+        "permalink": "/9e6yU07rE6ND",
+        "title": "viteのプラグイン作ってみる-hooks",
+        "visibility": "public",
+        "fingerprint": "44585dba2cb7057f0356d9d63dfabdacdf09bc41d844c7a9c2bc758aba20ba1c",
+        "contentFingerprint": "f2f797e807960baadd2b25891c90ee1ebddd41b97c8c524499ac642ec823a37f"
+      },
+      {
         "slug": "Config/Extra/images/excalidraw/motivation",
         "permalink": "/tFe-GSnoeXlF",
         "title": "motivation",
@@ -284,14 +300,6 @@
         "visibility": "public",
         "fingerprint": "f81ad023b1532369d632197cd498ae790d4cb02ac89ba156010dd7ddae3dc109",
         "contentFingerprint": "ecd8bfd0d4f3cb28e4b242d54936d962a2478c52f0805b3831060962d02f0ef5"
-      },
-      {
-        "slug": "Excalidraw/viteのプラグイン作ってみる-hooks",
-        "permalink": "/D_wdjKqCw0lr",
-        "title": "viteのプラグイン作ってみる-hooks",
-        "visibility": "public",
-        "fingerprint": "883487e2a8578c6066625126b44ac7f7f0af9b928612d784b37057ec4812f394",
-        "contentFingerprint": "4e266e93400748fcddc2009ab40a541f5b65fd2c21d5d9806cc844daf3d44e98"
       },
       {
         "slug": "Inbox-Notes/API",
@@ -498,8 +506,8 @@
         "permalink": "/cfPRVLK7NN0m",
         "title": "KagoyaVPSCloud使う",
         "visibility": "public",
-        "fingerprint": "929d7f19f125db0fcafe86f8fe7c84f423eb43038fc3cec88e589c208dc78504",
-        "contentFingerprint": "4dee5bfcf2079f8c7a03e8940bafa21330b503d344fd9acdbe6d5ffbb8a75d20"
+        "fingerprint": "04a1a6d9a0219828e356544b46bc6b563697836d6bdac5c7f9c47b7832fac73a",
+        "contentFingerprint": "9b62ca9ffb7a3129b59fea6afbaeec6c78e1354d41af9a7c83dfe9a41bc9074c"
       },
       {
         "slug": "Inbox-Notes/KPI",
@@ -4783,7 +4791,7 @@
         "status": 308
       }
     ],
-    "artifactFingerprint": "c36370ba4983b9c8f2cb9015dc787b5fd0c52d180191e19ee4b58f191181ded8",
+    "artifactFingerprint": "fcde1b21912248828c3ec7ce135d1b8a8386f14e1153200d20fd4883b2862dbd",
     "provider": "cloudflare-workers"
   }
 }
