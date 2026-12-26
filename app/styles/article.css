@@ -1,11 +1,11 @@
 .site-article {
-  width: min(100% - 2rem, 90rem);
+  width: min(100% - 2rem, 100rem);
   padding-block: 2rem 4rem;
 }
 
 .site-article__layout {
   display: grid;
-  grid-template-columns: minmax(0, 48rem);
+  grid-template-columns: minmax(0, 54rem);
   justify-content: center;
 }
 
@@ -49,13 +49,13 @@
   padding: 0;
 }
 
-@media (min-width: 76rem) {
+@media (min-width: 82rem) {
   .site-article__layout {
     grid-template-columns:
       minmax(11rem, 1fr)
-      minmax(0, 46rem)
+      minmax(0, 54rem)
       minmax(11rem, 1fr);
-    gap: 2.5rem;
+    gap: 2rem;
   }
 
   .site-article__layout > .site-article__sidebar {
