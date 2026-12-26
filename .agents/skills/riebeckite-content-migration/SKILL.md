@@ -1,7 +1,7 @@
 ---
 name: riebeckite-content-migration
 description: Use when changing frontmatter, paths, permalinks, links, or publication state across multiple Riebeckite content files.
-riebeckiteVersion: "0.4.0"
+riebeckiteVersion: "0.4.4"
 ---
 
 # Content migration workflow

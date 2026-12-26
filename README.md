@@ -24,7 +24,7 @@ npm exec riebeckite build
 - `Rerurate514/Obsidian-myNote`: the content repository that holds the articles.
 - `content/`: clone `https://github.com/Rerurate514/Obsidian-myNote.git` here, or link an existing vault checkout. This directory is ignored by Git.
 - `riebeckite.config.ts`: site metadata, content exclusions, hash permalinks, and plugin setup.
-- On Riebeckite 0.4.0, GitHub Actions fetches `content/`, restores the dependency, build and bundle caches, and runs `npm exec riebeckite publish gate --build` before deploying. To reproduce a production build after `npm ci`, run `npm run build` with `content/` present.
+- On Riebeckite 0.4.4, GitHub Actions fetches `content/`, restores the dependency, build and bundle caches, and runs `npm exec riebeckite publish gate --build` before deploying. To reproduce a production build after `npm ci`, run `npm run build` with `content/` present.
 
 ## Deployment configuration
 

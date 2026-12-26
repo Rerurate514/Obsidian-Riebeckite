@@ -1,7 +1,7 @@
 ---
 name: riebeckite-component
 description: Use when adding or changing site-specific Riebeckite application components or routes.
-riebeckiteVersion: "0.4.0"
+riebeckiteVersion: "0.4.4"
 ---
 
 # Application component workflow

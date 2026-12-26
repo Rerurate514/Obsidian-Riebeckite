@@ -1,7 +1,7 @@
 ---
 name: riebeckite-plugin-catalog
 description: Use before writing local code for a reusable Riebeckite feature, to find and evaluate an official Plugin.
-riebeckiteVersion: "0.4.0"
+riebeckiteVersion: "0.4.4"
 ---
 
 # Official Plugin selection workflow
