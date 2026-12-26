@@ -7,14 +7,9 @@ import {
 import { createPublicContentView } from "@riebeckite/core";
 import { SiteProvider } from "@riebeckite/ui";
 import { jsxRenderer } from "hono/jsx-renderer";
-import { SiteHeader } from "../components/site-header";
-import { SiteFooter } from "../components/site-footer";
+import { SiteFooter, SiteHeader } from "../components/site-header";
 import { content } from "virtual:riebeckite/content";
 import { config } from "virtual:riebeckite/config";
-
-// Riebeckite plugin client entries need the HonoX client bundle even without
-// an island component.
-export const __importing_islands = true;
 
 export default jsxRenderer(async ({ children }, c) => {
   const manifest = await content.getManifest();
@@ -32,13 +27,13 @@ export default jsxRenderer(async ({ children }, c) => {
       <ThemeRoot>
         <head>
           <RiebeckiteHead
-            seo={c.get("seo")}
+            seo={c.get("seo")} 
             themeStyle={themeStyle}
             themeStylesheets={getThemeStylesheets(config.theme.stylesheets)}
           />
         </head>
         <body class="riebeckite-page rb-site">
-          <a class="rb-skip-link" href="#main-content">本文へスキップ</a>
+          <a class="rb-skip-link" href="#main-content">Skip to main content</a>
           <SiteHeader />
           <main id="main-content" tabindex={-1} class="riebeckite-main">
             {children}

@@ -1,8 +1,5 @@
-import { defineConfig, definePlugin } from "@riebeckite/core";
+import { defineConfig } from "@riebeckite/core";
 import { permalink } from "@riebeckite/plugin-permalink";
-import { seo } from "@riebeckite/plugin-seo";
-import { ogImage } from "@riebeckite/plugin-og-image";
-import { highlight } from "@riebeckite/plugin-highlight";
 import { obsidianMarkdown } from "@riebeckite/plugin-obsidian-markdown";
 import { colorMode } from "@riebeckite/plugin-color-mode";
 import { toc } from "@riebeckite/plugin-toc";
@@ -10,52 +7,15 @@ import { codeEnhance } from "@riebeckite/plugin-code-enhance";
 import { search } from "@riebeckite/plugin-search";
 import { breadcrumbs } from "@riebeckite/plugin-breadcrumbs";
 import { navigation } from "@riebeckite/plugin-navigation";
+import { seo } from "@riebeckite/plugin-seo";
+import { ogImage } from "@riebeckite/plugin-og-image";
 import { properties } from "@riebeckite/plugin-properties";
-import { alias } from "@riebeckite/plugin-alias";
-import { backlinks } from "@riebeckite/plugin-backlinks";
-import { relatedPosts } from "@riebeckite/plugin-related-posts";
+import { share } from "@riebeckite/plugin-share";
 import { recentPosts } from "@riebeckite/plugin-recent-posts";
+import { series } from "@riebeckite/plugin-series";
 import { taxonomy } from "@riebeckite/plugin-taxonomy";
 import { folderPages } from "@riebeckite/plugin-folder-pages";
-import { hoverPreview } from "@riebeckite/plugin-hover-preview";
-import { media } from "@riebeckite/plugin-media";
-import { imageOptimizer } from "@riebeckite/plugin-image-optimizer";
-import { responsiveImage } from "@riebeckite/plugin-responsive-image";
-import { lightbox } from "@riebeckite/plugin-lightbox";
-import { hardBreaks } from "@riebeckite/plugin-hard-breaks";
-import { attachment } from "@riebeckite/plugin-attachment";
-import { pdf } from "@riebeckite/plugin-pdf";
-import { canvas } from "@riebeckite/plugin-canvas";
-import { autoCardLink } from "@riebeckite/plugin-autocardlink";
-import { mermaidPele } from "@riebeckite/plugin-mermaid-pele";
-import { ux } from "@riebeckite/plugin-ux";
-import { textFragment } from "@riebeckite/plugin-text-fragment";
-import { sidenotes } from "@riebeckite/plugin-sidenotes";
-import { quality } from "@riebeckite/plugin-quality";
-import { diagnostics } from "@riebeckite/plugin-diagnostics";
 import { rerurateTheme } from "@riebeckite/theme-rerurate";
-
-const normalizeAliasPath = (path: string) =>
-  path.replace(/%[0-9A-Fa-f]{2}|[A-Z]/g, (part) =>
-    part.startsWith("%") ? part : part.toLowerCase(),
-  );
-
-const dedupeAliasesByCase = definePlugin({
-  name: "dedupe-aliases-by-case",
-  extendContentLocations: ({ locations }) => {
-    for (const location of locations.values()) {
-      const byPath = new Map<
-        string,
-        NonNullable<typeof location.redirects>[number]
-      >();
-      for (const redirect of location.redirects ?? []) {
-        const path = normalizeAliasPath(redirect.path);
-        if (!byPath.has(path)) byPath.set(path, { ...redirect, path });
-      }
-      location.redirects = [...byPath.values()];
-    }
-  },
-});
 
 export default defineConfig({
   site: {
@@ -86,50 +46,20 @@ export default defineConfig({
       id: { strategy: "hash", length: 12 },
       resolvePath: ({ content, id }) => (content.slug === "index" ? "/" : `/${id}`),
     }),
-    seo({ sitemap: true, robots: true }),
-    ogImage({
-      preset: "card",
-    }),
-    highlight(),
     obsidianMarkdown(),
     colorMode(),
-    ux({ backToTopLabel: "ページ上部へ" }),
-    textFragment({
-      labels: {
-        regionLabel: "選択テキストを共有",
-        copyLinkLabel: "リンクをコピー",
-        copyQuoteLabel: "引用をコピー",
-        linkCopiedLabel: "リンクをコピーしました",
-        quoteCopiedLabel: "引用をコピーしました",
-        copyFailedLabel: "コピーできませんでした",
-      },
-    }),
-    sidenotes({ placement: "end", ariaLabel: "補足", openLabel: "脚注" }),
     toc(),
     codeEnhance({ lineNumbers: true, copyButton: true, filename: true, lineHighlight: true, diffHighlight: true }),
     search(),
     breadcrumbs(),
-    navigation(),
+    navigation({ items: [{ label: "Posts", href: "/posts" }, { label: "Tags", href: "/tags" }, { label: "Series", href: "/series" }] }),
+    seo({ sitemap: true, robots: true, feed: { rss: true, atom: true, json: true } }),
+    ogImage({ preset: "editorial" }),
     properties({ include: ["created", "modified", "tags", "status"], fields: { created: { type: "date", format: "yyyy-MM-dd" }, modified: { type: "date", format: "yyyy-MM-dd" }, tags: { type: "tags", variant: "chips" }, status: { type: "badge", variants: { active: "success", draft: "warning", archived: "danger" } } } }),
-    alias({ status: 308, maxSegmentLength: 209 }),
-    dedupeAliasesByCase,
-    backlinks(),
-    relatedPosts({ limit: 5, useTags: true, useBacklinks: true }),
+    share(),
     recentPosts(),
-    taxonomy({ tags: true, folders: true, related: true, folderDepth: 1 }),
+    series({ key: "series", orderKey: "series_order", titleKey: "series_title", positionLabel: false }),
+    taxonomy({ tags: true, folders: true, related: true, feeds: { rss: true, atom: true, json: true } }),
     folderPages(),
-    hoverPreview({ delay: 120, excerptLength: 160, selector: 'a[href^="/"]' }),
-    media(),
-    imageOptimizer(),
-    responsiveImage(),
-    lightbox(),
-    hardBreaks(),
-    attachment(),
-    pdf(),
-    canvas({ render: "both" }),
-    autoCardLink(),
-    mermaidPele(),
-    quality(),
-    diagnostics()
   ],
 });

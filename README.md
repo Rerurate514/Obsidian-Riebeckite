@@ -5,9 +5,10 @@ Rerurate's Japanese digital garden, built from the `Obsidian-myNote` vault with 
 ## What's included
 
 - **Languages**: ja-JP
+- **Preset**: `writer`
 - **Theme**: `@riebeckite/theme-rerurate`
-- **Layout**: left note explorer, centered article, right table of contents and backlinks on wide screens
-- **Content plugins**: Obsidian Markdown, properties, alias, backlinks, related posts, recent posts, taxonomy, folder pages, local graph, hover preview, media, responsive image, lightbox, hard breaks, attachment, PDF, canvas, AutoCardLink, Mermaid
+- **Layout**: narrow reading column, author notes, tags, and more posts
+- **Plugins**: Permalink, Obsidian Markdown, color mode, table of contents, code enhance, search, breadcrumbs, navigation, SEO feed, OG image (editorial), properties, share, recent posts, series, taxonomy, folder pages
 - **Content pages**: generated from `content/` by `riebeckite build`
 
 ## Commands
